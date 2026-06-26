@@ -46,7 +46,7 @@ export default function Login() {
       }
     } catch (err: any) {
       console.error(err);
-      setError('Invalid email or password. Please try again.');
+      setError(err.message || 'Failed to login');
     } finally {
       setLoading(false);
     }
