@@ -70,7 +70,7 @@ export default function Login() {
               <img src="/logo.png" alt="AyushVaidya Logo" className="h-24 w-auto object-contain drop-shadow-md" />
             </div>
             <h1 className="text-4xl font-bold mb-4 tracking-tight hidden">AyushVaidya</h1>
-            <p className="text-blue-100 text-lg mb-8">Wellness Clinic Portal</p>
+            <h2 className="text-white text-2xl md:text-3xl font-serif tracking-wider mb-8 drop-shadow-sm font-medium">Ayushvaidya Wellness Clinic Portal</h2>
             <div className="w-16 h-1 bg-white/30 rounded-full mb-8"></div>
             <p className="text-blue-50 text-sm opacity-90 max-w-xs mx-auto">
               Comprehensive management system for our clinical staff and healthcare professionals.
