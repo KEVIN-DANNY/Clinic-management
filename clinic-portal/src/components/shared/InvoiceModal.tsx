@@ -25,6 +25,9 @@ export default function InvoiceModal({ appointment, onClose }: InvoiceModalProps
 
   const amount = pricingSettings[appointment.consultation_type] || pricingSettings['Appointment'] || 0;
   const isPaid = appointment.payment_status === 'Paid';
+  const isFree = appointment.payment_status === 'Free';
+  const discountAmount = isFree ? amount : 0;
+  const finalAmount = amount - discountAmount;
 
   const handlePrint = () => {
     window.print();
@@ -141,9 +144,9 @@ export default function InvoiceModal({ appointment, onClose }: InvoiceModalProps
                   <td className="py-4 px-4 text-gray-700">-</td>
                   <td className="py-4 px-4 text-gray-700">1</td>
                   <td className="py-4 px-4 text-gray-700">{amount.toFixed(2)}</td>
-                  <td className="py-4 px-4 text-gray-700">0.00</td>
+                  <td className="py-4 px-4 text-gray-700">{discountAmount.toFixed(2)}</td>
                   <td className="py-4 px-4 text-gray-700">0</td>
-                  <td className="py-4 px-4 text-gray-700">{amount.toFixed(2)}</td>
+                  <td className="py-4 px-4 text-gray-700">{finalAmount.toFixed(2)}</td>
                 </tr>
               </tbody>
             </table>
@@ -153,14 +156,14 @@ export default function InvoiceModal({ appointment, onClose }: InvoiceModalProps
           <div className="flex justify-end">
             <div className="w-1/2 sm:w-1/3 border-t border-gray-200 pt-3 flex justify-between items-center px-4">
               <span className="text-gray-700 font-medium text-sm">Paid Amount : </span>
-              <span className="font-bold text-gray-900">{isPaid ? amount.toFixed(2) : '0.00'}</span>
+              <span className="font-bold text-gray-900">{(isPaid || isFree) ? finalAmount.toFixed(2) : '0.00'}</span>
             </div>
           </div>
           
-          {!isPaid && (
+          {!isPaid && !isFree && (
             <div className="flex justify-end mt-2 print:hidden">
               <div className="w-1/2 sm:w-1/3 px-4">
-                <span className="text-xs text-red-500 font-medium">Unpaid Balance: {amount.toFixed(2)}</span>
+                <span className="text-xs text-red-500 font-medium">Unpaid Balance: {finalAmount.toFixed(2)}</span>
               </div>
             </div>
           )}

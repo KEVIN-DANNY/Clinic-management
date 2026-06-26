@@ -157,9 +157,17 @@ export default function Appointments() {
     if (!error) fetchAppointments();
   };
   
-  const handleCancelAppointment = async (id: string) => {
-    const { error } = await supabase.from('appointments').update({ appointment_status: 'Cancelled' }).eq('id', id);
-    if (!error) fetchAppointments();
+  const handleCancelAppointment = async (app: any) => {
+    const { error } = await supabase.from('appointments').update({ appointment_status: 'Cancelled' }).eq('id', app.id);
+    if (!error) {
+      // Free up the doctor slot
+      await supabase.from('doctor_slots')
+        .update({ is_booked: false })
+        .eq('doctor_id', app.doctor_id)
+        .eq('date', app.date)
+        .eq('start_time', app.time);
+      fetchAppointments();
+    }
   };
 
   const handleTogglePayment = async (id: string, currentStatus: string) => {
@@ -512,7 +520,7 @@ export default function Appointments() {
                           </button>
                         )}
                         {app.appointment_status !== 'Cancelled' && (
-                          <button onClick={() => handleCancelAppointment(app.id)} className="p-1.5 text-red-500 hover:text-white hover:bg-red-500 transition-colors bg-white rounded-md border border-red-200" title="Cancel">
+                          <button onClick={() => handleCancelAppointment(app)} className="p-1.5 text-red-500 hover:text-white hover:bg-red-500 transition-colors bg-white rounded-md border border-red-200" title="Cancel">
                             <X size={16} />
                           </button>
                         )}
