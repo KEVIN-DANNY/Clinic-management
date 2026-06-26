@@ -3,7 +3,7 @@ import { supabase } from '../../supabaseClient';
 import type { Patient } from '../../types';
 import PatientCard from '../../components/shared/PatientCard';
 import { Search, RefreshCw, Download, Plus } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 
 export default function Patients() {
   const [patients, setPatients] = useState<Patient[]>([]);
@@ -84,10 +84,22 @@ export default function Patients() {
           'Email': p.email
         }));
         
-        const worksheet = XLSX.utils.json_to_sheet(exportData);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'Patients');
-        XLSX.writeFile(workbook, 'Patients_List.xlsx');
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('Patients');
+        
+        if (exportData.length > 0) {
+          worksheet.columns = Object.keys(exportData[0]).map(key => ({ header: key, key: key }));
+          exportData.forEach(row => worksheet.addRow(row));
+        }
+        
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Patients_List.xlsx';
+        a.click();
+        window.URL.revokeObjectURL(url);
       }
     } catch (error) {
       console.error('Error downloading patients:', error);

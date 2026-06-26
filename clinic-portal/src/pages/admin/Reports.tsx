@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell } from 'recharts';
 import { Calendar, Download, TrendingUp, Users, DollarSign, Activity } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#ec4899'];
 
@@ -121,7 +121,7 @@ export default function Reports() {
     );
   }
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
       const exportData = [
         { Metric: 'Total Revenue', Value: totalRevenue },
@@ -129,20 +129,34 @@ export default function Reports() {
         { Metric: 'Total Patients', Value: totalPatients },
       ];
       
-      const worksheet1 = XLSX.utils.json_to_sheet(exportData);
-      
       const exportRevenue = revenueData.map(d => ({
         Month: d.name,
         Revenue: d.revenue,
         Appointments: d.appointments
       }));
-      const worksheet2 = XLSX.utils.json_to_sheet(exportRevenue);
       
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet1, 'KPIs');
-      XLSX.utils.book_append_sheet(workbook, worksheet2, 'Monthly Trends');
+      const workbook = new ExcelJS.Workbook();
       
-      XLSX.writeFile(workbook, 'Clinic_Reports.xlsx');
+      const worksheet1 = workbook.addWorksheet('KPIs');
+      if (exportData.length > 0) {
+        worksheet1.columns = Object.keys(exportData[0]).map(key => ({ header: key, key: key }));
+        exportData.forEach(row => worksheet1.addRow(row));
+      }
+      
+      const worksheet2 = workbook.addWorksheet('Monthly Trends');
+      if (exportRevenue.length > 0) {
+        worksheet2.columns = Object.keys(exportRevenue[0]).map(key => ({ header: key, key: key }));
+        exportRevenue.forEach(row => worksheet2.addRow(row));
+      }
+      
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Clinic_Reports.xlsx';
+      a.click();
+      window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Error downloading reports:', error);
       alert('Failed to export reports');
