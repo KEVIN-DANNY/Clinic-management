@@ -2,13 +2,19 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { useAuthStore } from '../../store/authStore';
-import { Trash2, Calendar, Clock, AlertCircle } from 'lucide-react';
-import { format, parse, addMinutes, isAfter } from 'date-fns';
+import { Trash2, Calendar, Clock, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { format, parse, addMinutes, isAfter, getDaysInMonth, addDays, startOfDay, isBefore } from 'date-fns';
 
 export default function ManageSlots() {
   const { user } = useAuthStore();
   const navigate = useNavigate();
-  const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  
+  const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'));
+  const [availableDays, setAvailableDays] = useState<string[]>([]);
+  
+  // For viewing existing slots
+  const [viewDate, setViewDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  
   const [consultationType, setConsultationType] = useState('Appointment');
   const [slots, setSlots] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -19,19 +25,41 @@ export default function ManageSlots() {
   const [endTime, setEndTime] = useState('13:00');
   const [interval, setInterval] = useState('30');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  // Update available days when month changes
+  useEffect(() => {
+    try {
+      const start = parse(selectedMonth, 'yyyy-MM', new Date());
+      const daysCount = getDaysInMonth(start);
+      const daysArray = [];
+      const today = startOfDay(new Date());
+      
+      for (let i = 0; i < daysCount; i++) {
+        const d = addDays(start, i);
+        // Only allow selecting dates from today onwards
+        if (!isBefore(d, today)) {
+          daysArray.push(format(d, 'yyyy-MM-dd'));
+        }
+      }
+      setAvailableDays(daysArray);
+    } catch {
+      setAvailableDays([]);
+    }
+  }, [selectedMonth]);
 
   useEffect(() => {
-    if (user?.id) fetchSlots();
-  }, [selectedDate, user?.id]);
+    if (user?.id) fetchSlotsForViewDate();
+  }, [viewDate, user?.id]);
 
-  const fetchSlots = async () => {
+  const fetchSlotsForViewDate = async () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
         .from('doctor_slots')
         .select('*')
         .eq('doctor_id', user?.id)
-        .eq('date', selectedDate)
+        .eq('date', viewDate)
         .order('start_time', { ascending: true });
         
       if (error) throw error;
@@ -44,7 +72,6 @@ export default function ManageSlots() {
   };
 
   const formatToDisplayTime = (dbTimeStr: string) => {
-    // "10:00:00" -> "10:00 AM"
     try {
       return format(parse(dbTimeStr, 'HH:mm:ss', new Date()), 'hh:mm a');
     } catch {
@@ -52,11 +79,46 @@ export default function ManageSlots() {
     }
   };
 
+  const toggleDaySelection = (day: string) => {
+    setAvailableDays(prev => 
+      prev.includes(day) 
+        ? prev.filter(d => d !== day) 
+        : [...prev, day].sort()
+    );
+  };
+
+  const selectAllDays = () => {
+    try {
+      const start = parse(selectedMonth, 'yyyy-MM', new Date());
+      const daysCount = getDaysInMonth(start);
+      const daysArray = [];
+      const today = startOfDay(new Date());
+      
+      for (let i = 0; i < daysCount; i++) {
+        const d = addDays(start, i);
+        if (!isBefore(d, today)) {
+          daysArray.push(format(d, 'yyyy-MM-dd'));
+        }
+      }
+      setAvailableDays(daysArray);
+    } catch {}
+  };
+
+  const deselectAllDays = () => {
+    setAvailableDays([]);
+  };
+
   const handleGenerateSlots = async () => {
     setError('');
+    setSuccess('');
     
     if (!startTime || !endTime || !interval) {
       setError('Please provide start time, end time, and interval.');
+      return;
+    }
+
+    if (availableDays.length === 0) {
+      setError('Please select at least one day to generate slots.');
       return;
     }
 
@@ -73,35 +135,46 @@ export default function ManageSlots() {
         return;
       }
 
+      // Fetch existing slots for all selected days to prevent duplicates
+      const { data: existingSlots } = await supabase
+        .from('doctor_slots')
+        .select('date, start_time, consultation_type')
+        .eq('doctor_id', user?.id)
+        .in('date', availableDays);
+
       const generatedSlots = [];
-      let current = start;
 
-      while (isAfter(end, current) || current.getTime() === end.getTime()) {
-        const next = addMinutes(current, intervalMins);
-        if (isAfter(next, end)) break;
+      // Generate for each selected day
+      for (const day of availableDays) {
+        let current = start;
+        while (isAfter(end, current) || current.getTime() === end.getTime()) {
+          const next = addMinutes(current, intervalMins);
+          if (isAfter(next, end)) break;
 
-        const slotStartTime = format(current, 'HH:mm:ss');
-        const slotEndTime = format(next, 'HH:mm:ss');
-        
-        // Check if slot already exists in state
-        const exists = slots.some(s => 
-          s.start_time === slotStartTime && 
-          s.consultation_type === consultationType
-        );
+          const slotStartTime = format(current, 'HH:mm:ss');
+          const slotEndTime = format(next, 'HH:mm:ss');
+          
+          // Check if slot already exists in DB for this day
+          const exists = existingSlots?.some(s => 
+            s.date === day &&
+            s.start_time === slotStartTime && 
+            s.consultation_type === consultationType
+          );
 
-        if (!exists) {
-          generatedSlots.push({
-            doctor_id: user?.id,
-            date: selectedDate,
-            start_time: slotStartTime,
-            end_time: slotEndTime,
-            duration_minutes: intervalMins,
-            consultation_type: consultationType,
-            is_available: true,
-            is_booked: false
-          });
+          if (!exists) {
+            generatedSlots.push({
+              doctor_id: user?.id,
+              date: day,
+              start_time: slotStartTime,
+              end_time: slotEndTime,
+              duration_minutes: intervalMins,
+              consultation_type: consultationType,
+              is_available: true,
+              is_booked: false
+            });
+          }
+          current = next;
         }
-        current = next;
       }
 
       if (generatedSlots.length === 0) {
@@ -116,7 +189,12 @@ export default function ManageSlots() {
 
       if (insertError) throw insertError;
       
-      await fetchSlots();
+      setSuccess(`Successfully generated ${generatedSlots.length} slots across ${availableDays.length} days!`);
+      
+      // If the currently viewed date was included, refresh its view
+      if (availableDays.includes(viewDate)) {
+        await fetchSlotsForViewDate();
+      }
       
     } catch (err: any) {
       console.error('Error generating slots:', err);
@@ -140,44 +218,90 @@ export default function ManageSlots() {
     }
   };
 
+  const monthDaysArray = (() => {
+    try {
+      const start = parse(selectedMonth, 'yyyy-MM', new Date());
+      const daysCount = getDaysInMonth(start);
+      const daysArray = [];
+      const today = startOfDay(new Date());
+      
+      for (let i = 0; i < daysCount; i++) {
+        const d = addDays(start, i);
+        daysArray.push({
+          dateStr: format(d, 'yyyy-MM-dd'),
+          display: format(d, 'd'),
+          dayName: format(d, 'EEE'),
+          isPast: isBefore(d, today)
+        });
+      }
+      return daysArray;
+    } catch {
+      return [];
+    }
+  })();
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-gray-900">Manage Availability Slots</h1>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Generator Panel */}
-        <div className="card lg:col-span-1 h-fit">
-          <h2 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">Generate Slots</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Bulk Generator Panel */}
+        <div className="card h-fit">
+          <h2 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">Bulk Generate Slots</h2>
           
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Select Date</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Select Month</label>
               <div className="relative">
                 <input 
-                  type="date" 
+                  type="month" 
                   className="input-field pl-10 bg-gray-50"
-                  value={selectedDate}
-                  min={format(new Date(), 'yyyy-MM-dd')}
-                  onChange={(e) => setSelectedDate(e.target.value)}
+                  value={selectedMonth}
+                  min={format(new Date(), 'yyyy-MM')}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
                 />
                 <Calendar size={16} className="absolute left-3 top-3 text-gray-400" />
               </div>
             </div>
 
+            {/* Days Grid */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Appointment Type</label>
-              <select 
-                className="input-field bg-gray-50"
-                value={consultationType}
-                onChange={(e) => setConsultationType(e.target.value)}
-              >
-                <option>Appointment</option>
-              </select>
+              <div className="flex justify-between items-center mb-2">
+                <label className="block text-sm font-medium text-gray-700">Select Available Days</label>
+                <div className="flex space-x-3 text-xs">
+                  <button onClick={selectAllDays} className="text-primary hover:underline">Select All</button>
+                  <button onClick={deselectAllDays} className="text-gray-500 hover:underline">Clear</button>
+                </div>
+              </div>
+              <div className="grid grid-cols-7 gap-2 bg-gray-50 p-3 rounded-lg border border-gray-100 max-h-[220px] overflow-y-auto">
+                {monthDaysArray.map((day, idx) => {
+                  const isSelected = availableDays.includes(day.dateStr);
+                  return (
+                    <button
+                      key={idx}
+                      disabled={day.isPast}
+                      onClick={() => toggleDaySelection(day.dateStr)}
+                      className={`flex flex-col items-center justify-center p-2 rounded border transition-all ${
+                        day.isPast 
+                          ? 'opacity-40 cursor-not-allowed bg-gray-100 border-gray-200' 
+                          : isSelected
+                            ? 'bg-primary text-white border-primary shadow-sm'
+                            : 'bg-white text-gray-700 border-gray-200 hover:border-primary'
+                      }`}
+                      title={day.isPast ? 'Past Date' : day.dateStr}
+                    >
+                      <span className="text-[10px] uppercase font-bold opacity-80">{day.dayName}</span>
+                      <span className="text-sm font-semibold">{day.display}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-gray-500 mt-2 text-right">{availableDays.length} days selected</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Start Time</label>
                 <input 
@@ -198,19 +322,33 @@ export default function ManageSlots() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Slot Duration (Mins)</label>
-              <select 
-                className="input-field bg-gray-50"
-                value={interval}
-                onChange={(e) => setInterval(e.target.value)}
-              >
-                <option value="15">15 Minutes</option>
-                <option value="20">20 Minutes</option>
-                <option value="30">30 Minutes</option>
-                <option value="45">45 Minutes</option>
-                <option value="60">60 Minutes</option>
-              </select>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Slot Duration</label>
+                <select 
+                  className="input-field bg-gray-50"
+                  value={interval}
+                  onChange={(e) => setInterval(e.target.value)}
+                >
+                  <option value="15">15 Mins</option>
+                  <option value="20">20 Mins</option>
+                  <option value="30">30 Mins</option>
+                  <option value="45">45 Mins</option>
+                  <option value="60">60 Mins</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Consultation Type</label>
+                <select 
+                  className="input-field bg-gray-50"
+                  value={consultationType}
+                  onChange={(e) => setConsultationType(e.target.value)}
+                >
+                  <option>Appointment</option>
+                  <option>Clinic Visit</option>
+                  <option>Video Consultation</option>
+                </select>
+              </div>
             </div>
 
             {error && (
@@ -219,24 +357,43 @@ export default function ManageSlots() {
                 <span>{error}</span>
               </div>
             )}
+            
+            {success && (
+              <div className="p-3 bg-green-50 text-green-700 text-sm rounded-lg flex items-start border border-green-100">
+                <CheckCircle2 size={16} className="mr-2 mt-0.5 shrink-0" />
+                <span>{success}</span>
+              </div>
+            )}
 
             <button 
               onClick={handleGenerateSlots}
-              disabled={isGenerating}
-              className="w-full btn-primary mt-2 disabled:opacity-70 disabled:cursor-not-allowed"
+              disabled={isGenerating || availableDays.length === 0}
+              className="w-full btn-primary py-3 mt-2 disabled:opacity-70 disabled:cursor-not-allowed text-base font-semibold"
             >
-              {isGenerating ? 'Generating...' : 'Generate Slots'}
+              {isGenerating ? 'Generating...' : `Generate for ${availableDays.length} Days`}
             </button>
           </div>
         </div>
 
         {/* Existing Slots Viewer */}
-        <div className="card lg:col-span-2">
-          <div className="flex justify-between items-center mb-4 border-b pb-2">
-            <h2 className="text-lg font-bold text-gray-900">Slots for {format(parse(selectedDate, 'yyyy-MM-dd', new Date()), 'MMMM do, yyyy')}</h2>
-            <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full font-medium">
-              {slots.length} Slots
-            </span>
+        <div className="card h-fit flex flex-col max-h-full">
+          <div className="flex flex-col mb-4 border-b pb-4 gap-3">
+            <h2 className="text-lg font-bold text-gray-900">View Generated Slots</h2>
+            <div className="relative">
+              <input 
+                type="date" 
+                className="input-field pl-10 bg-gray-50"
+                value={viewDate}
+                onChange={(e) => setViewDate(e.target.value)}
+              />
+              <Calendar size={16} className="absolute left-3 top-3 text-gray-400" />
+            </div>
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-gray-500">Showing slots for: <span className="font-semibold text-gray-900">{format(parse(viewDate, 'yyyy-MM-dd', new Date()), 'MMM do, yyyy')}</span></span>
+              <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full font-bold">
+                {slots.length} Slots
+              </span>
+            </div>
           </div>
 
           {loading ? (
@@ -246,10 +403,10 @@ export default function ManageSlots() {
           ) : slots.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-48 text-gray-400">
               <Clock size={40} className="mb-3 opacity-20" />
-              <p>No slots generated for this date yet.</p>
+              <p>No slots generated for {format(parse(viewDate, 'yyyy-MM-dd', new Date()), 'MMM d')}.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 overflow-y-auto max-h-[500px] p-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto max-h-[500px] p-1">
               {slots.map(slot => (
                 <div 
                   key={slot.id} 
@@ -284,7 +441,7 @@ export default function ManageSlots() {
                   
                   {!slot.is_booked && (
                     <button 
-                      onClick={() => handleDeleteSlot(slot.id)}
+                      onClick={(e) => { e.stopPropagation(); handleDeleteSlot(slot.id); }}
                       className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors"
                       title="Delete Slot"
                     >

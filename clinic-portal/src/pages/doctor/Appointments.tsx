@@ -312,6 +312,7 @@ export default function Appointments() {
               <option value="All">All</option>
               <option value="Paid">Paid</option>
               <option value="Unpaid">Unpaid</option>
+              <option value="Free">Free</option>
             </select>
           </div>
 
@@ -420,7 +421,11 @@ export default function Appointments() {
                           {apt.appointment_status}
                         </span>
                         <span className={`inline-flex w-fit px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                          apt.payment_status === 'Paid' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                          apt.payment_status === 'Paid' 
+                            ? 'bg-green-100 text-green-700' 
+                            : apt.payment_status === 'Free'
+                              ? 'bg-blue-100 text-blue-700'
+                              : 'bg-red-100 text-red-700'
                         }`}>
                           {apt.payment_status}
                         </span>

@@ -163,7 +163,9 @@ export default function Appointments() {
   };
 
   const handleTogglePayment = async (id: string, currentStatus: string) => {
-    const newStatus = currentStatus === 'Paid' ? 'Unpaid' : 'Paid';
+    let newStatus = 'Paid';
+    if (currentStatus === 'Paid') newStatus = 'Free';
+    if (currentStatus === 'Free') newStatus = 'Unpaid';
     // Optimistic UI update
     setAppointments(appointments.map(a => a.id === id ? { ...a, payment_status: newStatus } : a));
     
@@ -395,6 +397,7 @@ export default function Appointments() {
             <option value="">Payment Status</option>
             <option value="Paid">Paid</option>
             <option value="Unpaid">Unpaid</option>
+            <option value="Free">Free</option>
           </select>
           <div className="flex-1 max-w-[180px]">
              <input 
@@ -475,7 +478,9 @@ export default function Appointments() {
                           className={`inline-block px-2 py-1 rounded-full text-xs text-center font-medium cursor-pointer transition-colors ${
                             app.payment_status === 'Paid' 
                               ? 'bg-green-100 text-green-700 hover:bg-green-200' 
-                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                              : app.payment_status === 'Free'
+                                ? 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                           }`}
                           title="Click to toggle payment status"
                         >
