@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import type { Patient, Appointment, MedicalHistory } from '../../types';
 import { User as UserIcon, Calendar, Activity, Info, Edit2, Save, X, Phone, Mail, MapPin } from 'lucide-react';
 
 export default function PatientView() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [medicalHistory, setMedicalHistory] = useState<MedicalHistory | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -209,7 +210,10 @@ export default function PatientView() {
                 <input type="text" placeholder="Search ID..." className="input-field max-w-[200px] py-1.5 text-sm" />
                 <button className="btn-primary text-sm py-1.5">Apply</button>
               </div>
-              <button className="btn-primary text-sm py-1.5 ml-auto flex items-center">
+              <button 
+                onClick={() => navigate('/admin/appointments', { state: { preselectPatient: patient } })}
+                className="btn-primary text-sm py-1.5 ml-auto flex items-center"
+              >
                 Book Appointment
               </button>
             </div>

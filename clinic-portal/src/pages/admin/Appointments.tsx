@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { Plus, Search, RefreshCw, X, Eye, Check, FileText } from 'lucide-react';
 import InvoiceModal from '../../components/shared/InvoiceModal';
@@ -51,6 +52,19 @@ export default function Appointments() {
   const [selectedSlotId, setSelectedSlotId] = useState('');
   
   const searchTimeoutRef = useRef<number | null>(null);
+  
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.state?.preselectPatient) {
+      const p = location.state.preselectPatient;
+      setSelectedPatient(p);
+      setPatientQuery(`${p.first_name} ${p.last_name}`);
+      setShowBookPanel(true);
+      // Clear the router state so it doesn't reopen if they refresh
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
 
   useEffect(() => {
     fetchAppointments();
