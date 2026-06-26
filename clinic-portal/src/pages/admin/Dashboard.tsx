@@ -68,8 +68,9 @@ export default function Dashboard() {
       // Fetch unpaid invoices
       const { data: unpaidInvoices } = await supabase
         .from('invoices')
-        .select('total, paid_amount')
-        .eq('payment_status', 'Unpaid');
+        .select('total, paid_amount, appointments!inner(appointment_status)')
+        .eq('payment_status', 'Unpaid')
+        .neq('appointments.appointment_status', 'Cancelled');
       
       const unpaidAmount = unpaidInvoices?.reduce((sum, inv) => sum + (Number(inv.total) - Number(inv.paid_amount)), 0) || 0;
 
