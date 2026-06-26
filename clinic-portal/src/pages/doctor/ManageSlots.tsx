@@ -63,7 +63,40 @@ export default function ManageSlots() {
         .order('start_time', { ascending: true });
         
       if (error) throw error;
-      setSlots(data || []);
+      
+      let fetchedSlots = data || [];
+      
+      // Auto-reconcile ghost slots (slots marked booked but no active appointment exists)
+      if (fetchedSlots.length > 0) {
+        const bookedSlots = fetchedSlots.filter(s => s.is_booked);
+        if (bookedSlots.length > 0) {
+          const { data: activeAppointments } = await supabase
+            .from('appointments')
+            .select('time, appointment_status')
+            .eq('doctor_id', user?.id)
+            .eq('date', viewDate)
+            .neq('appointment_status', 'Cancelled');
+            
+          const activeTimes = activeAppointments?.map(a => a.time) || [];
+          
+          let needsStateUpdate = false;
+          for (const slot of bookedSlots) {
+             // If slot is marked as booked but there is no active appointment at that time
+             if (!activeTimes.includes(slot.start_time)) {
+                slot.is_booked = false;
+                needsStateUpdate = true;
+                // Fix in database
+                await supabase.from('doctor_slots').update({ is_booked: false }).eq('id', slot.id);
+             }
+          }
+          
+          if (needsStateUpdate) {
+            fetchedSlots = [...fetchedSlots]; // trigger re-render
+          }
+        }
+      }
+
+      setSlots(fetchedSlots);
     } catch (err) {
       console.error('Error fetching slots:', err);
     } finally {
