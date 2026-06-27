@@ -9,6 +9,7 @@ interface Drug {
   frequency: string;
   duration_days: number | '';
   instruction: string;
+  notes?: string;
 }
 
 interface PrescriptionBuilderModalProps {
@@ -21,14 +22,13 @@ interface PrescriptionBuilderModalProps {
 export default function PrescriptionBuilderModal({ appointment, existingPrescription, onClose, onSave }: PrescriptionBuilderModalProps) {
   const { user } = useAuthStore();
   const [drugs, setDrugs] = useState<Drug[]>(existingPrescription?.drugs || [
-    { drug_name: '', dosage: '', frequency: '1-0-0', duration_days: 7, instruction: 'After Food' }
+    { drug_name: '', dosage: '', frequency: '1-0-0', duration_days: 7, instruction: 'After Food', notes: '' }
   ]);
-  const [notes, setNotes] = useState(existingPrescription?.notes || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleAddDrug = () => {
-    setDrugs([...drugs, { drug_name: '', dosage: '', frequency: '1-0-0', duration_days: 7, instruction: 'After Food' }]);
+    setDrugs([...drugs, { drug_name: '', dosage: '', frequency: '1-0-0', duration_days: 7, instruction: 'After Food', notes: '' }]);
   };
 
   const handleRemoveDrug = (index: number) => {
@@ -62,7 +62,7 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
       if (existingPrescription) {
         const { data, error } = await supabase.from('prescriptions').update({
           drugs: drugs,
-          notes: notes
+          notes: '' // Moved to individual drugs
         }).eq('id', existingPrescription.id).eq('doctor_id', user?.id).select('*, patients(*), doctors(*)').single();
         resultData = data;
         resultError = error;
@@ -72,7 +72,7 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
           patient_id: appointment.patient_id,
           doctor_id: appointment.doctor_id,
           drugs: drugs,
-          notes: notes
+          notes: '' // Moved to individual drugs
         }).select('*, patients(*), doctors(*)').single();
         resultData = data;
         resultError = error;
@@ -160,19 +160,12 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
                       <Trash2 size={18} />
                     </button>
                   </div>
+                  <div className="col-span-12">
+                    <input type="text" className="input-field py-2 text-sm bg-white" placeholder="Additional notes for this drug (optional)" value={drug.notes || ''} onChange={e => handleChange(idx, 'notes', e.target.value)} />
+                  </div>
                 </div>
               ))}
             </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">Additional Notes</label>
-            <textarea 
-              className="input-field resize-y min-h-[100px]" 
-              placeholder="Take one Capsule after breakfast daily..."
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-            ></textarea>
           </div>
         </div>
 

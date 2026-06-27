@@ -1,3 +1,4 @@
+import React from 'react';
 import { X, Printer } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -7,6 +8,7 @@ interface Drug {
   frequency: string;
   duration_days: number;
   instruction: string;
+  notes?: string;
 }
 
 interface PrescriptionModalProps {
@@ -147,24 +149,37 @@ export default function PrescriptionModal({ prescription, onClose }: Prescriptio
               </thead>
               <tbody>
                 {drugs.map((drug, idx) => (
-                  <tr key={idx} className="border-b border-gray-100 last:border-0">
-                    <td className="py-3 px-4 text-gray-700 border-r border-gray-100">{drug.drug_name}</td>
-                    <td className="py-3 px-4 text-gray-700 border-r border-gray-100">{drug.dosage}</td>
-                    <td className="py-3 px-4 text-gray-700 border-r border-gray-100">{drug.frequency}</td>
-                    <td className="py-3 px-4 text-gray-700 border-r border-gray-100">{drug.duration_days}</td>
-                    <td className="py-3 px-4 text-gray-700">{drug.instruction}</td>
-                  </tr>
+                  <React.Fragment key={idx}>
+                    <tr className="border-b border-gray-100 last:border-0">
+                      <td className="py-3 px-4 text-gray-700 border-r border-gray-100 font-medium">{drug.drug_name}</td>
+                      <td className="py-3 px-4 text-gray-700 border-r border-gray-100">{drug.dosage}</td>
+                      <td className="py-3 px-4 text-gray-700 border-r border-gray-100">{drug.frequency}</td>
+                      <td className="py-3 px-4 text-gray-700 border-r border-gray-100">{drug.duration_days}</td>
+                      <td className="py-3 px-4 text-gray-700">{drug.instruction}</td>
+                    </tr>
+                    {drug.notes && (
+                      <tr className="border-b border-gray-100 bg-gray-50/50">
+                        <td colSpan={5} className="py-2 px-4 text-sm text-gray-600 italic border-l-4 border-l-blue-400">
+                          <span className="font-semibold text-gray-500">Note:</span> {drug.notes}
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
           </div>
 
-          {/* Notes */}
-          <div className="mb-auto border border-gray-200 border-t-0 p-4 bg-white">
-            <p className="text-sm text-gray-700">
-              <span className="font-medium">Notes:</span> {notes || 'No additional notes provided.'}
-            </p>
-          </div>
+          {/* Global Notes */}
+          {notes ? (
+            <div className="mb-auto border border-gray-200 border-t-0 p-4 bg-white">
+              <p className="text-sm text-gray-700">
+                <span className="font-medium">General Notes:</span> {notes}
+              </p>
+            </div>
+          ) : (
+            <div className="mb-auto"></div>
+          )}
 
           {/* Signature Area */}
           <div className="mt-16 pt-8 flex justify-end print:mt-auto">
