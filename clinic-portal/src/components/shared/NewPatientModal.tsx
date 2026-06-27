@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { X, Check } from 'lucide-react';
-import PhoneInput from 'react-phone-number-input';
+import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 
 const nationalityMap: Record<string, string> = {
@@ -70,10 +70,28 @@ export default function NewPatientModal({ isOpen, onClose, onSuccess }: NewPatie
       return;
     }
 
+    if (formData.mobile_number && !isValidPhoneNumber(formData.mobile_number)) {
+      setErrorMsg('Please enter a valid mobile number.');
+      return;
+    }
+
+    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+
+    if (formData.age) {
+      const ageNum = parseInt(formData.age);
+      if (isNaN(ageNum) || ageNum < 0 || ageNum > 150) {
+        setErrorMsg('Please enter a valid age between 0 and 150.');
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     setErrorMsg('');
     try {
-      const clinicPatientId = `PAT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+      const clinicPatientId = `PAT-${crypto.randomUUID().split('-')[0].toUpperCase()}`;
       
       const { error } = await supabase.from('patients').insert({
         clinic_patient_id: clinicPatientId,
@@ -123,11 +141,11 @@ export default function NewPatientModal({ isOpen, onClose, onSuccess }: NewPatie
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">First Name *</label>
-              <input type="text" name="first_name" className="input-field" value={formData.first_name} onChange={handleChange} />
+              <input type="text" name="first_name" className="input-field" maxLength={50} value={formData.first_name} onChange={handleChange} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-              <input type="text" name="last_name" className="input-field" value={formData.last_name} onChange={handleChange} />
+              <input type="text" name="last_name" className="input-field" maxLength={50} value={formData.last_name} onChange={handleChange} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Mobile Number *</label>
@@ -175,7 +193,7 @@ export default function NewPatientModal({ isOpen, onClose, onSuccess }: NewPatie
             </div>
             <div className="sm:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-              <textarea name="address" className="input-field" rows={2} value={formData.address} onChange={handleChange}></textarea>
+              <textarea name="address" className="input-field" rows={2} maxLength={500} value={formData.address} onChange={handleChange}></textarea>
             </div>
           </div>
         </div>

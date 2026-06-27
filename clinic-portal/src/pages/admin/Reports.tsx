@@ -21,7 +21,7 @@ export default function Reports() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [dateRange]);
 
   const fetchDashboardData = async () => {
     setLoading(true);
@@ -33,10 +33,21 @@ export default function Reports() {
         if (pricingRow && pricingRow.value) pricing = pricingRow.value;
       }
 
-      // Fetch Appointments with Doctors
-      const { data: appointments, error: aptError } = await supabase
-        .from('appointments')
-        .select('*, doctors(speciality)');
+      let aptQuery = supabase.from('appointments').select('*, doctors(speciality)');
+      
+      const now = new Date();
+      if (dateRange === 'This Week') {
+        const firstDay = new Date(now.setDate(now.getDate() - now.getDay()));
+        aptQuery = aptQuery.gte('date', firstDay.toISOString().split('T')[0]);
+      } else if (dateRange === 'This Month') {
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+        aptQuery = aptQuery.gte('date', firstDay.toISOString().split('T')[0]);
+      } else if (dateRange === 'This Year') {
+        const firstDay = new Date(now.getFullYear(), 0, 1);
+        aptQuery = aptQuery.gte('date', firstDay.toISOString().split('T')[0]);
+      }
+
+      const { data: appointments, error: aptError } = await aptQuery;
         
       if (aptError) throw aptError;
 
@@ -173,6 +184,8 @@ export default function Reports() {
             value={dateRange}
             onChange={(e) => setDateRange(e.target.value)}
           >
+            <option>This Week</option>
+            <option>This Month</option>
             <option>This Year</option>
           </select>
           <button onClick={handleExport} className="btn-outline flex items-center py-1.5 shadow-sm bg-white">

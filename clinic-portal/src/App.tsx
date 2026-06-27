@@ -49,14 +49,21 @@ function App() {
       setIsLoading(false);
 
       const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+        setIsLoading(true);
         if (session?.user) {
-          const { data } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
-            
-          setUser(data as User);
+          try {
+            const { data, error } = await supabase
+              .from('users')
+              .select('*')
+              .eq('id', session.user.id)
+              .single();
+              
+            if (error) throw error;
+            setUser(data as User);
+          } catch (error) {
+            // Failed to fetch role, reset user so they are sent to login
+            setUser(null);
+          }
         } else {
           setUser(null);
         }

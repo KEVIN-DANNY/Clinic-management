@@ -75,7 +75,7 @@ export default function AppointmentReminder() {
           <div>
             <h3 className="font-bold text-gray-900">Upcoming Appointment</h3>
             <p className="text-sm text-gray-600 mt-1">
-              You have an appointment with <strong>{upcomingAppointment.patients?.first_name} {upcomingAppointment.patients?.last_name}</strong> in less than an hour!
+              You have an appointment with <strong>{upcomingAppointment.patients?.first_name ?? 'Patient'} {upcomingAppointment.patients?.last_name ?? ''}</strong> in less than an hour!
             </p>
             <p className="text-sm font-medium text-blue-600 mt-1">
               Time: {(() => {

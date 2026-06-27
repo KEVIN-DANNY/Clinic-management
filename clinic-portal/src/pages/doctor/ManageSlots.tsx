@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { useAuthStore } from '../../store/authStore';
@@ -19,6 +19,7 @@ export default function ManageSlots() {
   const [slots, setSlots] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const isGeneratingRef = useRef(false);
 
   // Slot Generation State
   const [startTime, setStartTime] = useState('10:00');
@@ -142,6 +143,7 @@ export default function ManageSlots() {
   };
 
   const handleGenerateSlots = async () => {
+    if (isGeneratingRef.current) return;
     setError('');
     setSuccess('');
     
@@ -156,6 +158,7 @@ export default function ManageSlots() {
     }
 
     try {
+      isGeneratingRef.current = true;
       setIsGenerating(true);
       
       const start = parse(startTime, 'HH:mm', new Date());
@@ -233,6 +236,7 @@ export default function ManageSlots() {
       console.error('Error generating slots:', err);
       setError(err.message || 'Failed to generate slots.');
     } finally {
+      isGeneratingRef.current = false;
       setIsGenerating(false);
     }
   };
@@ -242,7 +246,8 @@ export default function ManageSlots() {
       const { error } = await supabase
         .from('doctor_slots')
         .delete()
-        .eq('id', id);
+        .eq('id', id)
+        .eq('doctor_id', user?.id);
         
       if (error) throw error;
       setSlots(slots.filter(s => s.id !== id));

@@ -169,6 +169,21 @@ export default function Doctors() {
   const handleDeleteDoctor = async (id: string) => {
     setIsSubmitting(true);
     try {
+      // Check for upcoming appointments
+      const { data: upcomingApts, error: aptCheckError } = await supabase
+        .from('appointments')
+        .select('id')
+        .eq('doctor_id', id)
+        .eq('appointment_status', 'Upcoming');
+        
+      if (aptCheckError) throw aptCheckError;
+      
+      if (upcomingApts && upcomingApts.length > 0) {
+        alert(`Cannot delete doctor. They have ${upcomingApts.length} upcoming appointment(s). Please reassign or cancel them first.`);
+        setIsSubmitting(false);
+        return;
+      }
+
       // Manual cascade delete
       await supabase.from('prescriptions').delete().eq('doctor_id', id);
       await supabase.from('invoices').delete().eq('doctor_id', id);

@@ -16,6 +16,7 @@ export default function Settings() {
   const [newSpeciality, setNewSpeciality] = useState('');
   
   const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     fetchSettings();
@@ -39,6 +40,8 @@ export default function Settings() {
   };
 
   const handleSave = async () => {
+    if (isSaving) return;
+    setIsSaving(true);
     try {
       await supabase.from('settings').upsert([
         { key: 'ayushvaidya_pricing', value: pricing },
@@ -50,6 +53,8 @@ export default function Settings() {
     } catch (error) {
       console.error('Error saving settings:', error);
       alert('Error saving settings');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -134,10 +139,11 @@ export default function Settings() {
         <div className="p-6 border-t border-gray-100 bg-gray-50 flex justify-end">
           <button 
             onClick={handleSave} 
-            className={`btn-primary flex items-center transition-all ${isSaved ? 'bg-green-600 hover:bg-green-700' : ''}`}
+            disabled={isSaving}
+            className={`btn-primary flex items-center transition-all ${isSaved ? 'bg-green-600 hover:bg-green-700' : ''} disabled:opacity-70`}
           >
-            {isSaved ? <Check size={18} className="mr-2" /> : <Save size={18} className="mr-2" />}
-            {isSaved ? 'Saved Successfully' : 'Save Changes'}
+            {isSaved ? <Check size={18} className="mr-2" /> : (isSaving ? null : <Save size={18} className="mr-2" />)}
+            {isSaved ? 'Saved Successfully' : (isSaving ? 'Saving...' : 'Save Changes')}
           </button>
         </div>
       </div>

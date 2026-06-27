@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { X, Plus, Trash2, Check } from 'lucide-react';
+import { useAuthStore } from '../../store/authStore';
 
 interface Drug {
   drug_name: string;
@@ -18,6 +19,7 @@ interface PrescriptionBuilderModalProps {
 }
 
 export default function PrescriptionBuilderModal({ appointment, existingPrescription, onClose, onSave }: PrescriptionBuilderModalProps) {
+  const { user } = useAuthStore();
   const [drugs, setDrugs] = useState<Drug[]>(existingPrescription?.drugs || [
     { drug_name: '', dosage: '', frequency: '1-0-0', duration_days: 7, instruction: 'After Food' }
   ]);
@@ -61,7 +63,7 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
         const { data, error } = await supabase.from('prescriptions').update({
           drugs: drugs,
           notes: notes
-        }).eq('id', existingPrescription.id).select('*, patients(*), doctors(*)').single();
+        }).eq('id', existingPrescription.id).eq('doctor_id', user?.id).select('*, patients(*), doctors(*)').single();
         resultData = data;
         resultError = error;
       } else {
