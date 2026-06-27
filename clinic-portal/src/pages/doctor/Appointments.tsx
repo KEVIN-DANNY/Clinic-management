@@ -38,18 +38,18 @@ export default function Appointments() {
   // Completion Modal
   const [completionModalState, setCompletionModalState] = useState<{isOpen: boolean, apt: any | null}>({ isOpen: false, apt: null });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [followUpType, setFollowUpType] = useState('Follow-up');
 
   // Follow-up State
   const [showFollowUp, setShowFollowUp] = useState(false);
   const [followUpDate, setFollowUpDate] = useState('');
   const [followUpTime, setFollowUpTime] = useState('');
-  const [followUpType, setFollowUpType] = useState('Appointment');
   const [availableSlots, setAvailableSlots] = useState<any[]>([]);
   const [fetchingSlots, setFetchingSlots] = useState(false);
   const [selectedSlotId, setSelectedSlotId] = useState('');
 
   // Prescription Modals
-  const [builderState, setBuilderState] = useState<{isOpen: boolean, appointment: any}>({ isOpen: false, appointment: null });
+  const [builderState, setBuilderState] = useState<{isOpen: boolean, appointment: any | null, existingPrescription?: any}>({ isOpen: false, appointment: null });
   const [pdfState, setPdfState] = useState<{isOpen: boolean, prescription: any}>({ isOpen: false, prescription: null });
 
   useEffect(() => {
@@ -243,9 +243,8 @@ export default function Appointments() {
     }
   };
 
-  const handlePrescriptionSave = (prescription: any) => {
+  const handleSavePrescription = (prescription: any) => {
     setBuilderState({ isOpen: false, appointment: null });
-    // Update local state to include the new prescription
     setAppointments(prev => prev.map(a => 
       a.id === prescription.appointment_id ? { ...a, prescriptions: [prescription] } : a
     ));
@@ -253,7 +252,6 @@ export default function Appointments() {
   };
 
   const handleViewPrescription = async (prescription: any) => {
-    // If it doesn't have doctor details yet, fetch them
     if (!prescription.doctors) {
       const { data } = await supabase.from('prescriptions').select('*, patients(*), doctors(*)').eq('id', prescription.id).single();
       if (data) setPdfState({ isOpen: true, prescription: data });
@@ -435,13 +433,22 @@ export default function Appointments() {
                       <div className="flex items-center justify-center space-x-2">
                         {apt.appointment_status !== 'Cancelled' && (
                           apt.prescriptions && apt.prescriptions.length > 0 ? (
-                            <button 
-                              onClick={() => handleViewPrescription(apt.prescriptions[0])}
-                              className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
-                              title="View Prescription"
-                            >
-                              <FileText size={18} />
-                            </button>
+                            <div className="flex space-x-1">
+                              <button 
+                                onClick={() => handleViewPrescription(apt.prescriptions[0])}
+                                className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+                                title="View Prescription"
+                              >
+                                <FileText size={18} />
+                              </button>
+                              <button 
+                                onClick={() => setBuilderState({ isOpen: true, appointment: apt, existingPrescription: apt.prescriptions[0] })}
+                                className="p-1.5 text-orange-600 hover:bg-orange-50 rounded transition-colors"
+                                title="Edit Prescription"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                              </button>
+                            </div>
                           ) : (
                             <button 
                               onClick={() => setBuilderState({ isOpen: true, appointment: apt })}
@@ -589,8 +596,9 @@ export default function Appointments() {
       {builderState.isOpen && builderState.appointment && (
         <PrescriptionBuilderModal
           appointment={builderState.appointment}
+          existingPrescription={builderState.existingPrescription}
           onClose={() => setBuilderState({ isOpen: false, appointment: null })}
-          onSave={handlePrescriptionSave}
+          onSave={handleSavePrescription}
         />
       )}
 

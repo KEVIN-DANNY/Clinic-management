@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
 import type { Patient } from '../../types';
-import PatientCard from '../../components/shared/PatientCard';
-import { Search, RefreshCw, Download, Plus } from 'lucide-react';
 import ExcelJS from 'exceljs';
+import NewPatientModal from '../../components/shared/NewPatientModal';
+import { Search, Plus, RefreshCw, Download } from 'lucide-react';
+import PatientCard from '../../components/shared/PatientCard';
 
 export default function Patients() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOrder, setSortOrder] = useState('Name');
+  const [isNewPatientModalOpen, setIsNewPatientModalOpen] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
 
   // Pagination
@@ -114,7 +116,10 @@ export default function Patients() {
         <h1 className="text-2xl font-bold text-gray-900">
           Patients <span className="text-gray-500 text-lg font-normal">({totalCount})</span>
         </h1>
-        <button className="btn-primary flex items-center shadow-sm">
+        <button 
+          onClick={() => setIsNewPatientModalOpen(true)}
+          className="btn-primary flex items-center shadow-sm"
+        >
           <Plus size={18} className="mr-2" />
           Create New Patient
         </button>
@@ -209,6 +214,15 @@ export default function Patients() {
           )}
         </>
       )}
+
+      <NewPatientModal
+        isOpen={isNewPatientModalOpen}
+        onClose={() => setIsNewPatientModalOpen(false)}
+        onSuccess={() => {
+          setPage(1);
+          fetchPatients();
+        }}
+      />
     </div>
   );
 }

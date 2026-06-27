@@ -12,15 +12,16 @@ interface Drug {
 
 interface PrescriptionBuilderModalProps {
   appointment: any;
+  existingPrescription?: any;
   onClose: () => void;
   onSave: (prescription: any) => void;
 }
 
-export default function PrescriptionBuilderModal({ appointment, onClose, onSave }: PrescriptionBuilderModalProps) {
-  const [drugs, setDrugs] = useState<Drug[]>([
+export default function PrescriptionBuilderModal({ appointment, existingPrescription, onClose, onSave }: PrescriptionBuilderModalProps) {
+  const [drugs, setDrugs] = useState<Drug[]>(existingPrescription?.drugs || [
     { drug_name: '', dosage: '', frequency: '1-0-0', duration_days: 7, instruction: 'After Food' }
   ]);
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(existingPrescription?.notes || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -53,17 +54,31 @@ export default function PrescriptionBuilderModal({ appointment, onClose, onSave 
     try {
       // 1. Fetch Doctor details to include in prescription payload (if needed for the PDF, though PDF might fetch later, wait we can just fetch it here or save it to DB)
       // Actually the DB only needs: appointment_id, patient_id, doctor_id, drugs (JSONB), notes.
-      const { data, error } = await supabase.from('prescriptions').insert({
-        appointment_id: appointment.id,
-        patient_id: appointment.patient_id,
-        doctor_id: appointment.doctor_id,
-        drugs: drugs,
-        notes: notes
-      }).select('*, patients(*), doctors(*)').single();
+      let resultData;
+      let resultError;
 
-      if (error) throw error;
+      if (existingPrescription) {
+        const { data, error } = await supabase.from('prescriptions').update({
+          drugs: drugs,
+          notes: notes
+        }).eq('id', existingPrescription.id).select('*, patients(*), doctors(*)').single();
+        resultData = data;
+        resultError = error;
+      } else {
+        const { data, error } = await supabase.from('prescriptions').insert({
+          appointment_id: appointment.id,
+          patient_id: appointment.patient_id,
+          doctor_id: appointment.doctor_id,
+          drugs: drugs,
+          notes: notes
+        }).select('*, patients(*), doctors(*)').single();
+        resultData = data;
+        resultError = error;
+      }
+
+      if (resultError) throw resultError;
       
-      onSave(data); // Pass to parent to show PDF
+      onSave(resultData); // Pass to parent to show PDF
     } catch (error: any) {
       console.error('Error saving prescription:', error);
       setErrorMsg(error.message || 'Failed to save prescription');
