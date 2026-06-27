@@ -30,7 +30,7 @@ export default function PrescriptionModal({ prescription, onClose }: Prescriptio
   const { patients: patient, doctors: doctor, created_at, drugs, notes } = prescription;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 print:p-0">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6 print:p-0">
       {/* Backdrop (hidden when printing) */}
       <div 
         className="fixed inset-0 bg-black/50 backdrop-blur-sm print:hidden" 
