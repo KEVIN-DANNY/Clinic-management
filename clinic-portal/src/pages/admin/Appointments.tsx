@@ -256,7 +256,7 @@ export default function Appointments() {
       const amount = pricingSettings[formData.consultation_type] || 0;
 
       // Call the atomic booking function
-      const { data, error } = await supabase.rpc('book_appointment_with_invoice', {
+      const { error } = await supabase.rpc('book_appointment_with_invoice', {
         p_appointment_id: appointmentId,
         p_patient_id: selectedPatient.id,
         p_doctor_id: formData.doctor_id,
