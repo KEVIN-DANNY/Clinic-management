@@ -29,7 +29,7 @@ export default function PatientDetailsModal({ patient, isOpen, onClose, doctorId
     try {
       const { data, error } = await supabase
         .from('appointments')
-        .select('*, prescriptions(*)')
+        .select('*, patients(*), prescriptions(*)')
         .eq('patient_id', patient.id)
         .eq('doctor_id', doctorId)
         .order('date', { ascending: false })
@@ -46,8 +46,17 @@ export default function PatientDetailsModal({ patient, isOpen, onClose, doctorId
 
   if (!isOpen || !patient) return null;
 
-  const handleViewPrescription = (prescription: any) => {
-    setPdfState({ isOpen: true, prescription });
+  const handleViewPrescription = async (prescription: any) => {
+    if (!prescription.doctors) {
+      const { data } = await supabase
+        .from('prescriptions')
+        .select('*, patients(*), doctors(*)')
+        .eq('id', prescription.id)
+        .single();
+      if (data) setPdfState({ isOpen: true, prescription: data });
+    } else {
+      setPdfState({ isOpen: true, prescription });
+    }
   };
 
   const handleSavePrescription = () => {
