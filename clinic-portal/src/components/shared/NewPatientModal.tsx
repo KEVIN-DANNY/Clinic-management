@@ -1,6 +1,40 @@
 import { useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { X, Check } from 'lucide-react';
+import PhoneInput from 'react-phone-number-input';
+import 'react-phone-number-input/style.css';
+
+const nationalityMap: Record<string, string> = {
+  IN: 'Indian',
+  MY: 'Malaysian',
+  SG: 'Singaporean',
+  US: 'American',
+  GB: 'British',
+  AE: 'Emirati',
+  AU: 'Australian',
+  CA: 'Canadian',
+  NZ: 'New Zealander',
+  LK: 'Sri Lankan',
+  SA: 'Saudi',
+  QA: 'Qatari',
+  KW: 'Kuwaiti',
+  OM: 'Omani',
+  BH: 'Bahraini',
+  BD: 'Bangladeshi',
+  NP: 'Nepalese',
+  PH: 'Filipino',
+  ID: 'Indonesian',
+  TH: 'Thai',
+  VN: 'Vietnamese',
+  CN: 'Chinese',
+  JP: 'Japanese',
+  KR: 'South Korean',
+  FR: 'French',
+  DE: 'German',
+  IT: 'Italian',
+  ES: 'Spanish',
+  ZA: 'South African'
+};
 
 interface NewPatientModalProps {
   isOpen: boolean;
@@ -97,7 +131,21 @@ export default function NewPatientModal({ isOpen, onClose, onSuccess }: NewPatie
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Mobile Number *</label>
-              <input type="text" name="mobile_number" className="input-field" value={formData.mobile_number} onChange={handleChange} />
+              <div className="input-field flex items-center bg-white px-3">
+                <PhoneInput
+                  defaultCountry="IN"
+                  international
+                  countryCallingCodeEditable={false}
+                  className="w-full outline-none"
+                  value={formData.mobile_number}
+                  onChange={(value) => setFormData(prev => ({ ...prev, mobile_number: value || '' }))}
+                  onCountryChange={(country) => {
+                    if (country && nationalityMap[country]) {
+                      setFormData(prev => ({ ...prev, nationality: nationalityMap[country] }));
+                    }
+                  }}
+                />
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
