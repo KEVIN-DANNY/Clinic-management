@@ -81,14 +81,21 @@ export default function ManageSlots() {
           const activeTimes = activeAppointments?.map(a => a.time) || [];
           
           let needsStateUpdate = false;
+          const slotsToUpdate: string[] = [];
           for (const slot of bookedSlots) {
              // If slot is marked as booked but there is no active appointment at that time
              if (!activeTimes.includes(slot.start_time)) {
                 slot.is_booked = false;
                 needsStateUpdate = true;
-                // Fix in database
-                await supabase.from('doctor_slots').update({ is_booked: false }).eq('id', slot.id);
+                slotsToUpdate.push(slot.id);
              }
+          }
+          
+          if (slotsToUpdate.length > 0) {
+            await supabase.from('doctor_slots')
+              .update({ is_booked: false })
+              .in('id', slotsToUpdate)
+              .eq('doctor_id', user?.id);
           }
           
           if (needsStateUpdate) {
@@ -99,7 +106,7 @@ export default function ManageSlots() {
 
       setSlots(fetchedSlots);
     } catch (err) {
-      console.error('Error fetching slots:', err);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }
@@ -233,7 +240,7 @@ export default function ManageSlots() {
       }
       
     } catch (err: any) {
-      console.error('Error generating slots:', err);
+      console.error('An error occurred during this operation');
       setError(err.message || 'Failed to generate slots.');
     } finally {
       isGeneratingRef.current = false;
@@ -247,12 +254,13 @@ export default function ManageSlots() {
         .from('doctor_slots')
         .delete()
         .eq('id', id)
-        .eq('doctor_id', user?.id);
+        .eq('doctor_id', user?.id)
+        .eq('is_booked', false);
         
       if (error) throw error;
       setSlots(slots.filter(s => s.id !== id));
     } catch (err) {
-      console.error('Error deleting slot:', err);
+      console.error('An error occurred during this operation');
     }
   };
 

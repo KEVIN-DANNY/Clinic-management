@@ -53,7 +53,7 @@ export default function Doctors() {
       if (error) throw error;
       setDoctors(data || []);
     } catch (error) {
-      console.error('Error fetching doctors', error);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }
@@ -126,7 +126,7 @@ export default function Doctors() {
       fetchDoctors();
 
     } catch (error: any) {
-      console.error('Error creating doctor:', error);
+      console.error('An error occurred during this operation');
       alert('An error occurred while creating the doctor account. Please check the logs.');
     } finally {
       setIsSubmitting(false);
@@ -159,7 +159,7 @@ export default function Doctors() {
       setEditModal(null);
       fetchDoctors();
     } catch (error: any) {
-      console.error('Error updating doctor:', error);
+      console.error('An error occurred during this operation');
       alert('An error occurred while updating the doctor account.');
     } finally {
       setIsSubmitting(false);
@@ -184,13 +184,9 @@ export default function Doctors() {
         return;
       }
 
-      // Manual cascade delete
-      await supabase.from('prescriptions').delete().eq('doctor_id', id);
-      await supabase.from('invoices').delete().eq('doctor_id', id);
-      await supabase.from('doctor_slots').delete().eq('doctor_id', id);
-      await supabase.from('appointments').delete().eq('doctor_id', id);
-      await supabase.from('doctors').delete().eq('id', id);
-      await supabase.from('users').delete().eq('id', id);
+      // Use RPC for atomic cascade delete
+      const { error: rpcError } = await supabase.rpc('delete_doctor_cascade', { p_doctor_id: id });
+      if (rpcError) throw rpcError;
       
       const { data: edgeData, error: edgeError } = await supabase.functions.invoke('admin-user', {
         body: { action: 'deleteUser', userId: id }
@@ -203,7 +199,7 @@ export default function Doctors() {
       setDeleteModal(null);
       fetchDoctors();
     } catch (error: any) {
-      console.error('Error deleting doctor:', error);
+      console.error('An error occurred during this operation');
       alert('An error occurred while deleting the doctor account.');
     } finally {
       setIsSubmitting(false);

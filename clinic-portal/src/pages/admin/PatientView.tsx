@@ -63,7 +63,7 @@ export default function PatientView() {
       }
 
     } catch (error) {
-      console.error('Error fetching patient details:', error);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }

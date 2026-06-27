@@ -45,7 +45,7 @@ export default function Login() {
         }
       }
     } catch (err: any) {
-      console.error(err);
+      console.error('An error occurred during this operation');
       setError(err.message || 'Failed to login');
     } finally {
       setLoading(false);

@@ -68,7 +68,7 @@ export default function Profile() {
         });
       }
     } catch (error) {
-      console.error('Error fetching profile:', error);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }
@@ -107,7 +107,7 @@ export default function Profile() {
       setProfile({ ...profile, ...allowedUpdateData } as any);
       setIsEditing(false);
     } catch (error: any) {
-      console.error('Error updating profile:', error);
+      console.error('An error occurred during this operation');
       setErrorMsg(error.message || 'Failed to update profile');
     } finally {
       setSaving(false);
@@ -152,7 +152,7 @@ export default function Profile() {
       setProfile((prev: any) => ({ ...prev, [fieldName]: publicUrl }));
       
     } catch (error: any) {
-      console.error(`Error uploading ${fieldName}:`, error);
+      console.error('An error occurred during this operation');
       setErrorMsg(error.message || 'Failed to upload file. Check storage permissions.');
     } finally {
       setSaving(false);

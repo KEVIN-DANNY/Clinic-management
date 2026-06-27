@@ -52,7 +52,7 @@ export default function Patients() {
       setPatients(data as Patient[]);
       setTotalCount(count || 0);
     } catch (error) {
-      console.error('Error fetching patients:', error);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }
@@ -104,7 +104,7 @@ export default function Patients() {
         window.URL.revokeObjectURL(url);
       }
     } catch (error) {
-      console.error('Error downloading patients:', error);
+      console.error('An error occurred during this operation');
     }
   };
 

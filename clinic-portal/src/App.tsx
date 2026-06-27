@@ -27,6 +27,8 @@ function App() {
   const { setUser, setIsLoading, user } = useAuthStore();
 
   useEffect(() => {
+    let subscription: any;
+
     const initAuth = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       
@@ -48,7 +50,7 @@ function App() {
       }
       setIsLoading(false);
 
-      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      const { data } = supabase.auth.onAuthStateChange(async (_event, session) => {
         setIsLoading(true);
         if (session?.user) {
           try {
@@ -69,13 +71,15 @@ function App() {
         }
         setIsLoading(false);
       });
-
-      return () => {
-        subscription.unsubscribe();
-      };
+      
+      subscription = data.subscription;
     };
 
     initAuth();
+
+    return () => {
+      subscription?.unsubscribe();
+    };
   }, [setUser, setIsLoading]);
 
   return (

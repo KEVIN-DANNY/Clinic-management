@@ -35,7 +35,7 @@ export default function Settings() {
         if (specRow && specRow.value) setSpecialities(specRow.value);
       }
     } catch (error) {
-      console.error('Error fetching settings:', error);
+      console.error('An error occurred during this operation');
     }
   };
 
@@ -51,7 +51,7 @@ export default function Settings() {
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);
     } catch (error) {
-      console.error('Error saving settings:', error);
+      console.error('An error occurred during this operation');
       alert('Error saving settings');
     } finally {
       setIsSaving(false);

@@ -111,7 +111,7 @@ export default function NewPatientModal({ isOpen, onClose, onSuccess }: NewPatie
       onSuccess();
       onClose();
     } catch (error: any) {
-      console.error('Error creating patient:', error);
+      console.error('An error occurred during this operation');
       setErrorMsg(error.message || 'Failed to create patient');
     } finally {
       setIsSubmitting(false);

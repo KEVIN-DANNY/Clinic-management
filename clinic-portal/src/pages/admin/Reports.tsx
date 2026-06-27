@@ -118,7 +118,7 @@ export default function Reports() {
       }
 
     } catch (error) {
-      console.error('Error fetching report data:', error);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }
@@ -142,8 +142,8 @@ export default function Reports() {
       
       const exportRevenue = revenueData.map(d => ({
         Month: d.name,
-        Revenue: d.revenue,
-        Appointments: d.appointments
+        Revenue: d.current,
+        PreviousYear: d.previous
       }));
       
       const workbook = new ExcelJS.Workbook();
@@ -169,7 +169,7 @@ export default function Reports() {
       a.click();
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error('Error downloading reports:', error);
+      console.error('An error occurred during this operation');
       alert('Failed to export reports');
     }
   };

@@ -70,7 +70,7 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
         const { data, error } = await supabase.from('prescriptions').insert({
           appointment_id: appointment.id,
           patient_id: appointment.patient_id,
-          doctor_id: appointment.doctor_id,
+          doctor_id: user?.id,
           drugs: drugs,
           notes: '' // Moved to individual drugs
         }).select('*, patients(*), doctors(*)').single();
@@ -82,7 +82,7 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
       
       onSave(resultData); // Pass to parent to show PDF
     } catch (error: any) {
-      console.error('Error saving prescription:', error);
+      console.error('An error occurred during this operation');
       setErrorMsg(error.message || 'Failed to save prescription');
     } finally {
       setIsSubmitting(false);

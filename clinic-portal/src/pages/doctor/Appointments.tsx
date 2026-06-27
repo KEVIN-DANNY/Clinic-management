@@ -130,7 +130,7 @@ export default function Appointments() {
         }
       }
     } catch (error) {
-      console.error('Error fetching appointments:', error);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }
@@ -170,13 +170,14 @@ export default function Appointments() {
       const { error } = await supabase
         .from('appointments')
         .update({ appointment_status: 'Completed' })
-        .eq('id', apt.id);
+        .eq('id', apt.id)
+        .eq('doctor_id', user?.id);
         
       if (error) throw error;
 
       // 2. Schedule follow-up if requested
       if (showFollowUp) {
-        const generatedAptId = `APT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        const generatedAptId = `APT-${crypto.randomUUID().split('-')[0].toUpperCase()}`;
         
         let fee = 500;
         const { data: settingsData } = await supabase.from('settings').select('value').eq('key', 'ayushvaidya_pricing').single();
@@ -184,48 +185,28 @@ export default function Appointments() {
           fee = settingsData.value[followUpType] || settingsData.value['Appointment'] || 500;
         }
 
-        const { data: newApt, error: insertError } = await supabase.from('appointments').insert({
-          appointment_id: generatedAptId,
-          patient_id: apt.patient_id,
-          doctor_id: apt.doctor_id,
-          date: followUpDate,
-          time: followUpTime,
-          consultation_type: followUpType,
-          location: 'Madurai',
-          appointment_status: 'Upcoming',
-          payment_status: 'Unpaid',
-          fees: fee,
-          is_follow_up: true,
-          parent_appointment_id: apt.id
-        }).select().single();
-
-        if (insertError) throw insertError;
-
-        await supabase.from('doctor_slots').update({ is_booked: true, is_available: false }).eq('id', selectedSlotId);
-
-        // Get max invoice number to increment
-        const { data: maxInvoiceData } = await supabase
-          .from('invoices')
-          .select('invoice_no')
-          .order('invoice_no', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        const nextInvoiceNo = (maxInvoiceData?.invoice_no || 0) + 1;
-
-        await supabase.from('invoices').insert({
-          invoice_no: nextInvoiceNo,
-          patient_id: apt.patient_id,
-          doctor_id: apt.doctor_id,
-          appointment_id: newApt.id,
-          invoice_date: followUpDate,
-          consultation_type: followUpType,
-          quantity: 1,
-          amount: fee,
-          total: fee,
-          payment_status: 'Unpaid',
-          location: 'Madurai'
+        const { error: rpcError } = await supabase.rpc('book_appointment_with_invoice', {
+          p_appointment_id: generatedAptId,
+          p_patient_id: apt.patient_id,
+          p_doctor_id: apt.doctor_id,
+          p_date: followUpDate,
+          p_time: followUpTime,
+          p_consultation_type: followUpType,
+          p_location: 'Madurai',
+          p_fees: fee,
+          p_is_follow_up: true,
+          p_parent_appointment_id: apt.id,
+          p_slot_id: selectedSlotId
         });
+
+        if (rpcError) {
+          if (rpcError.message.includes('Slot is already booked')) {
+            alert("This slot was just booked by someone else! Please choose another time.");
+            setIsSubmitting(false);
+            return;
+          }
+          throw rpcError;
+        }
       }
       
       setCompletionModalState({ isOpen: false, apt: null });
@@ -236,7 +217,7 @@ export default function Appointments() {
       fetchAppointments();
       
     } catch (error) {
-      console.error('Error completing appointment:', error);
+      console.error('An error occurred during this operation');
       alert('Failed to mark appointment as completed.');
     } finally {
       setIsSubmitting(false);

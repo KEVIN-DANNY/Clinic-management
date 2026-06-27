@@ -146,7 +146,7 @@ export default function Appointments() {
       if (error) throw error;
       setAppointments(data || []);
     } catch (error) {
-      console.error('Error fetching appointments:', error);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }
@@ -182,12 +182,12 @@ export default function Appointments() {
     if (error) {
       // Revert if error
       fetchAppointments();
-      console.error('Error toggling payment:', error);
+      console.error('An error occurred during this operation');
     } else {
       // Sync payment status with the auto-generated invoice
       const { error: invError } = await supabase.from('invoices').update({ payment_status: newStatus }).eq('appointment_id', id);
       if (invError) {
-        console.error('Error syncing invoice payment status:', invError);
+        console.error('An error occurred during this operation');
       }
     }
   };
@@ -248,70 +248,37 @@ export default function Appointments() {
     
     setIsSubmitting(true);
     try {
-      // 1. Double Booking Prevention: Check if slot is still available
-      const { data: slotCheck } = await supabase
-        .from('doctor_slots')
-        .select('is_booked')
-        .eq('id', selectedSlotId)
-        .single();
-        
-      if (slotCheck?.is_booked) {
-        alert("This slot was just booked by someone else! Please choose another time.");
-        // Force a re-fetch of slots by toggling state
-        setFormData(prev => ({ ...prev }));
-        setIsSubmitting(false);
-        return;
-      }
+      const appointmentId = `APT-${crypto.randomUUID().split('-')[0].toUpperCase()}`;
 
-      const appointmentId = `APT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-
-      // 2. Insert Appointment
-      const { data: newAppointment, error } = await supabase.from('appointments').insert({
-        appointment_id: appointmentId,
-        patient_id: selectedPatient.id,
-        doctor_id: formData.doctor_id,
-        date: formData.date,
-        time: formData.time,
-        consultation_type: formData.consultation_type,
-        appointment_status: 'Upcoming',
-        payment_status: 'Unpaid'
-      }).select().single();
-      
-      if (error) throw error;
-
-      // 2.5 Generate Auto-Invoice
+      // Get pricing
       const { data: pricingData } = await supabase.from('settings').select('value').eq('key', 'ayushvaidya_pricing').single();
       const pricingSettings = pricingData?.value || {};
-      
       const amount = pricingSettings[formData.consultation_type] || 0;
 
-      // Get max invoice number to increment
-      const { data: maxInvoiceData } = await supabase
-        .from('invoices')
-        .select('invoice_no')
-        .order('invoice_no', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      const nextInvoiceNo = (maxInvoiceData?.invoice_no || 0) + 1;
-
-      const { error: invoiceError } = await supabase.from('invoices').insert({
-        invoice_no: nextInvoiceNo,
-        appointment_id: newAppointment.id,
-        patient_id: selectedPatient.id,
-        doctor_id: formData.doctor_id,
-        invoice_date: formData.date,
-        consultation_type: formData.consultation_type,
-        quantity: 1,
-        amount: amount,
-        total: amount,
-        payment_status: 'Unpaid'
+      // Call the atomic booking function
+      const { data, error } = await supabase.rpc('book_appointment_with_invoice', {
+        p_appointment_id: appointmentId,
+        p_patient_id: selectedPatient.id,
+        p_doctor_id: formData.doctor_id,
+        p_date: formData.date,
+        p_time: formData.time,
+        p_consultation_type: formData.consultation_type,
+        p_location: 'Madurai',
+        p_fees: amount,
+        p_is_follow_up: false,
+        p_parent_appointment_id: null,
+        p_slot_id: selectedSlotId
       });
-      
-      if (invoiceError) console.error("Error creating auto-invoice:", invoiceError);
-      
-      // 3. Mark Slot as Booked
-      await supabase.from('doctor_slots').update({ is_booked: true }).eq('id', selectedSlotId);
+
+      if (error) {
+        if (error.message.includes('Slot is already booked')) {
+          alert("This slot was just booked by someone else! Please choose another time.");
+          setFormData(prev => ({ ...prev }));
+          setIsSubmitting(false);
+          return;
+        }
+        throw error;
+      }
       
       // Success
       setShowBookPanel(false);
@@ -331,7 +298,7 @@ export default function Appointments() {
       fetchAppointments();
       
     } catch (error: any) {
-      console.error('Error booking appointment:', error);
+      console.error('An error occurred during this operation');
       alert(`Error booking appointment: ${error.message}`);
     } finally {
       setIsSubmitting(false);

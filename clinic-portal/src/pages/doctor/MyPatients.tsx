@@ -43,7 +43,7 @@ export default function MyPatients() {
       
       setPatients(Array.from(patientsMap.values()));
     } catch (error) {
-      console.error('Error fetching patients:', error);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }

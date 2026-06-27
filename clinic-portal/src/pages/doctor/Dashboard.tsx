@@ -130,7 +130,7 @@ export default function Dashboard() {
         }
       }
     } catch (error) {
-      console.error('Error fetching dashboard data:', error);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }

@@ -38,7 +38,7 @@ export default function PatientDetailsModal({ patient, isOpen, onClose, doctorId
       if (error) throw error;
       setAppointments(data || []);
     } catch (error) {
-      console.error('Error fetching patient history:', error);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }

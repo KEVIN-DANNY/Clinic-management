@@ -39,7 +39,7 @@ export default function Invoices() {
       if (error) throw error;
       setInvoices(data || []);
     } catch (error) {
-      console.error('Error fetching invoices:', error);
+      console.error('An error occurred during this operation');
     } finally {
       setLoading(false);
     }

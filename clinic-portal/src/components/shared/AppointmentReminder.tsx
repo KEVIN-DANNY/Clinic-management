@@ -45,7 +45,7 @@ export default function AppointmentReminder() {
           }
         }
       } catch (err) {
-        console.error('Error fetching upcoming appointments for reminder', err);
+        console.error('An error occurred during this operation');
       }
     };
 
