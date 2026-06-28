@@ -17,8 +17,7 @@ export default function AdminLayout() {
   const navigate = useNavigate();
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    logout();
+    await logout();
     navigate('/login');
   };
 

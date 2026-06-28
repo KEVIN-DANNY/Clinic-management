@@ -62,7 +62,7 @@ export default function Doctors() {
   const toggleStatus = async (id: string, currentStatus: boolean) => {
     const { error } = await supabase.from('doctors').update({ doctor_status: !currentStatus }).eq('id', id);
     if (!error) {
-      setDoctors(doctors.map(d => d.id === id ? { ...d, doctor_status: !currentStatus } : d));
+      setDoctors(prev => prev.map(d => d.id === id ? { ...d, doctor_status: !currentStatus } : d));
     }
   };
 
@@ -70,6 +70,14 @@ export default function Doctors() {
     e.preventDefault();
     if (!formData.email || !formData.password || !formData.firstName) {
       alert("Please fill all required fields");
+      return;
+    }
+    if (formData.password.length < 12) {
+      alert("Password must be at least 12 characters long.");
+      return;
+    }
+    if (formData.mobile && !/^\+?[0-9\s\-()]{7,15}$/.test(formData.mobile)) {
+      alert("Invalid phone number format.");
       return;
     }
     
@@ -136,6 +144,11 @@ export default function Doctors() {
   const handleUpdateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editData.email) return;
+
+    if (editData.password && editData.password.length < 12) {
+      alert("Password must be at least 12 characters long.");
+      return;
+    }
 
     setIsSubmitting(true);
     try {

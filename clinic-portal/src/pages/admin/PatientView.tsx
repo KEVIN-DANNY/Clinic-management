@@ -14,6 +14,7 @@ export default function PatientView() {
   
   const [activeTab, setActiveTab] = useState('appointment');
   const [editMode, setEditMode] = useState(false);
+  const [showAadhaar, setShowAadhaar] = useState(false);
   
   // Edit states
   const [editPatient, setEditPatient] = useState<Partial<Patient>>({});
@@ -71,6 +72,19 @@ export default function PatientView() {
 
   const handleSaveInfo = async () => {
     if (activeTab === 'general') {
+      if (!editPatient.first_name?.trim()) {
+        alert("First name is required.");
+        return;
+      }
+      if (editPatient.aadhaar_number && !/^\d{12}$/.test(editPatient.aadhaar_number.replace(/\s/g, ''))) {
+        alert("Aadhaar must be exactly 12 digits.");
+        return;
+      }
+      if (editPatient.mobile_number && !/^\+?[0-9\s\-()]{7,15}$/.test(editPatient.mobile_number)) {
+        alert("Invalid phone number format.");
+        return;
+      }
+
       const allowedPatientUpdates = {
         first_name: editPatient.first_name,
         last_name: editPatient.last_name,
@@ -351,8 +365,19 @@ export default function PatientView() {
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">Aadhaar Number</label>
                   {editMode ? (
-                    <input className="input-field py-1.5" value={editPatient.aadhaar_number || ''} onChange={e => setEditPatient({...editPatient, aadhaar_number: e.target.value})} />
-                  ) : <p className="font-medium">{patient.aadhaar_number || '-'}</p>}
+                    <input className="input-field py-1.5" placeholder="12-digit number" value={editPatient.aadhaar_number || ''} onChange={e => setEditPatient({...editPatient, aadhaar_number: e.target.value})} />
+                  ) : (
+                    <div className="flex items-center">
+                      <p className="font-medium">
+                        {patient.aadhaar_number ? (showAadhaar ? patient.aadhaar_number : patient.aadhaar_number.replace(/.(?=.{4})/g, 'X')) : '-'}
+                      </p>
+                      {patient.aadhaar_number && (
+                        <button onClick={() => setShowAadhaar(!showAadhaar)} className="ml-2 text-xs text-primary hover:underline focus:outline-none">
+                          {showAadhaar ? 'Hide' : 'Show'}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

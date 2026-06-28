@@ -118,6 +118,18 @@ export default function Profile() {
     const file = event.target.files?.[0];
     if (!file || !profile?.id) return;
 
+    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+    const MAX_SIZE = 5 * 1024 * 1024; // 5MB
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setErrorMsg('Invalid file type. Only JPEG, PNG, and WebP images are allowed.');
+      return;
+    }
+    if (file.size > MAX_SIZE) {
+      setErrorMsg('File is too large. Maximum size is 5MB.');
+      return;
+    }
+
     setSaving(true);
     setErrorMsg('');
     try {
@@ -266,13 +278,13 @@ export default function Profile() {
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1">First Name</label>
                 {isEditing ? (
-                  <input type="text" className="input-field py-1.5 text-sm" value={formData.first_name} onChange={e => setFormData({...formData, first_name: e.target.value})} />
+                  <input type="text" maxLength={50} className="input-field py-1.5 text-sm" value={formData.first_name} onChange={e => setFormData({...formData, first_name: e.target.value})} />
                 ) : <p className="text-sm font-semibold text-gray-900">{formData.first_name || '-'}</p>}
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1">Last Name</label>
                 {isEditing ? (
-                  <input type="text" className="input-field py-1.5 text-sm" value={formData.last_name} onChange={e => setFormData({...formData, last_name: e.target.value})} />
+                  <input type="text" maxLength={50} className="input-field py-1.5 text-sm" value={formData.last_name} onChange={e => setFormData({...formData, last_name: e.target.value})} />
                 ) : <p className="text-sm font-semibold text-gray-900">{formData.last_name || '-'}</p>}
               </div>
             </div>
@@ -301,7 +313,7 @@ export default function Profile() {
               <div className="col-span-2">
                 <label className="block text-xs font-medium text-gray-500 mb-1">Speciality</label>
                 {isEditing ? (
-                  <input type="text" className="input-field py-1.5 text-sm" value={formData.speciality} onChange={e => setFormData({...formData, speciality: e.target.value})} />
+                  <input type="text" maxLength={100} className="input-field py-1.5 text-sm" value={formData.speciality} onChange={e => setFormData({...formData, speciality: e.target.value})} />
                 ) : <p className="text-sm font-semibold text-gray-900">{formData.speciality || '-'}</p>}
               </div>
             </div>
@@ -310,7 +322,7 @@ export default function Profile() {
               <div className="col-span-2">
                 <label className="block text-xs font-medium text-gray-500 mb-1">Education / Degrees</label>
                 {isEditing ? (
-                  <input type="text" className="input-field py-1.5 text-sm" placeholder="e.g. BAMS, MD (Ayurveda)" value={formData.education} onChange={e => setFormData({...formData, education: e.target.value})} />
+                  <input type="text" maxLength={100} className="input-field py-1.5 text-sm" placeholder="e.g. BAMS, MD (Ayurveda)" value={formData.education} onChange={e => setFormData({...formData, education: e.target.value})} />
                 ) : <p className="text-sm font-semibold text-gray-900">{formData.education || '-'}</p>}
               </div>
             </div>
@@ -319,13 +331,13 @@ export default function Profile() {
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1">Experience (Years)</label>
                 {isEditing ? (
-                  <input type="number" className="input-field py-1.5 text-sm" value={formData.experience_years} onChange={e => setFormData({...formData, experience_years: e.target.value})} />
+                  <input type="number" min={0} max={60} className="input-field py-1.5 text-sm" value={formData.experience_years} onChange={e => setFormData({...formData, experience_years: e.target.value})} />
                 ) : <p className="text-sm font-semibold text-gray-900">{formData.experience_years ? `${formData.experience_years} Years` : '-'}</p>}
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1">License Number</label>
                 {isEditing ? (
-                  <input type="text" className="input-field py-1.5 text-sm" value={formData.license_number} onChange={e => setFormData({...formData, license_number: e.target.value})} />
+                  <input type="text" maxLength={50} className="input-field py-1.5 text-sm" value={formData.license_number} onChange={e => setFormData({...formData, license_number: e.target.value})} />
                 ) : <p className="text-sm font-semibold text-gray-900">{formData.license_number || '-'}</p>}
               </div>
             </div>
@@ -363,6 +375,7 @@ export default function Profile() {
             <textarea 
               className="input-field min-h-[300px] resize-y"
               placeholder="Write a brief professional bio..."
+              maxLength={1000}
               value={formData.about_me}
               onChange={e => setFormData({...formData, about_me: e.target.value})}
             />

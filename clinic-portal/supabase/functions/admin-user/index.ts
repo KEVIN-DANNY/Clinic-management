@@ -1,13 +1,26 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const allowedOrigins = [
+  "https://clinic-management-e1i.pages.dev",
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+];
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const isAllowed = allowedOrigins.includes(origin);
+  return {
+    "Access-Control-Allow-Origin": isAllowed ? origin : allowedOrigins[0],
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+}
 
 Deno.serve(async (req: Request) => {
+  const corsHeaders = getCorsHeaders(req);
+
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -89,30 +102,11 @@ Deno.serve(async (req: Request) => {
         });
 
         if (error) {
-          // If user already exists, find them
+          // Prevent user enumeration by not trying to look up the existing user
           if (error.message.includes("already registered")) {
-            const {
-              data: { users },
-              error: listError,
-            } = await adminClient.auth.admin.listUsers();
-            if (listError) {
-              return new Response(
-                JSON.stringify({ error: "Failed to look up existing user" }),
-                { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-              );
-            }
-            const existingUser = users.find(
-              (u) => u.email?.toLowerCase() === email.trim().toLowerCase()
-            );
-            if (existingUser) {
-              return new Response(
-                JSON.stringify({ user: { id: existingUser.id }, alreadyExisted: true }),
-                { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-              );
-            }
-            return new Response(
-              JSON.stringify({ error: "User registered but could not be found" }),
-              { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+             return new Response(
+              JSON.stringify({ error: "User with this email already exists" }),
+              { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
             );
           }
           return new Response(

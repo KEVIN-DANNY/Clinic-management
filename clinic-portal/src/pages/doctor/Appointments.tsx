@@ -38,6 +38,7 @@ export default function Appointments() {
   // Completion Modal
   const [completionModalState, setCompletionModalState] = useState<{isOpen: boolean, apt: any | null}>({ isOpen: false, apt: null });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
   const [followUpType, setFollowUpType] = useState('Follow-up');
 
   // Follow-up State
@@ -156,6 +157,7 @@ export default function Appointments() {
   };
 
   const handleMarkComplete = async () => {
+    if (isSubmittingRef.current) return;
     const apt = completionModalState.apt;
     if (!apt) return;
     
@@ -164,6 +166,7 @@ export default function Appointments() {
       return;
     }
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
       // 1. Mark current as completed
@@ -221,6 +224,7 @@ export default function Appointments() {
       alert('Failed to mark appointment as completed.');
     } finally {
       setIsSubmitting(false);
+      isSubmittingRef.current = false;
     }
   };
 
@@ -234,7 +238,12 @@ export default function Appointments() {
 
   const handleViewPrescription = async (prescription: any) => {
     if (!prescription.doctors) {
-      const { data } = await supabase.from('prescriptions').select('*, patients(*), doctors(*)').eq('id', prescription.id).single();
+      const { data } = await supabase
+        .from('prescriptions')
+        .select('*, patients(*), doctors(*)')
+        .eq('id', prescription.id)
+        .eq('doctor_id', user?.id)
+        .single();
       if (data) setPdfState({ isOpen: true, prescription: data });
     } else {
       setPdfState({ isOpen: true, prescription });

@@ -258,7 +258,7 @@ export default function ManageSlots() {
         .eq('is_booked', false);
         
       if (error) throw error;
-      setSlots(slots.filter(s => s.id !== id));
+      setSlots(prev => prev.filter(s => s.id !== id));
     } catch (err) {
       console.error('An error occurred during this operation');
     }

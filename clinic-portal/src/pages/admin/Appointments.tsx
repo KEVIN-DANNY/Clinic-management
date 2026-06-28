@@ -175,7 +175,7 @@ export default function Appointments() {
     if (currentStatus === 'Paid') newStatus = 'Free';
     if (currentStatus === 'Free') newStatus = 'Unpaid';
     // Optimistic UI update
-    setAppointments(appointments.map(a => a.id === id ? { ...a, payment_status: newStatus } : a));
+    setAppointments(prev => prev.map(a => a.id === id ? { ...a, payment_status: newStatus } : a));
     
     // Update appointment
     const { error } = await supabase.from('appointments').update({ payment_status: newStatus }).eq('id', id);
