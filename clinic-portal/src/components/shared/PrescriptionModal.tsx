@@ -138,22 +138,16 @@ export default function PrescriptionModal({ prescription, onClose }: Prescriptio
           </div>
 
           {/* Chief Complaints and Diagnosis */}
-          {(prescription.chief_complaints || prescription.diagnosis) && (
-            <div className="mb-6 grid grid-cols-2 gap-6">
-              {prescription.chief_complaints && (
-                <div>
-                  <h3 className="font-bold text-[#1e40af] mb-1">Chief Complaints:</h3>
-                  <p className="text-gray-800 whitespace-pre-wrap">{prescription.chief_complaints}</p>
-                </div>
-              )}
-              {prescription.diagnosis && (
-                <div>
-                  <h3 className="font-bold text-[#1e40af] mb-1">Diagnosis:</h3>
-                  <p className="text-gray-800 whitespace-pre-wrap">{prescription.diagnosis}</p>
-                </div>
-              )}
+          <div className="mb-6 grid grid-cols-2 gap-6">
+            <div>
+              <h3 className="font-bold text-[#1e40af] mb-1">Chief Complaints:</h3>
+              <p className="text-gray-800 whitespace-pre-wrap">{prescription.chief_complaints || 'N/A'}</p>
             </div>
-          )}
+            <div>
+              <h3 className="font-bold text-[#1e40af] mb-1">Diagnosis:</h3>
+              <p className="text-gray-800 whitespace-pre-wrap">{prescription.diagnosis || 'N/A'}</p>
+            </div>
+          </div>
 
           {/* Drugs Table */}
           <div className="mb-4">
