@@ -24,6 +24,8 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
   const [drugs, setDrugs] = useState<Drug[]>(existingPrescription?.drugs || [
     { drug_name: '', dosage: '', frequency: '1-0-0', duration_days: 7, instruction: 'After Food', notes: '' }
   ]);
+  const [chiefComplaints, setChiefComplaints] = useState(existingPrescription?.chief_complaints || '');
+  const [diagnosis, setDiagnosis] = useState(existingPrescription?.diagnosis || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -61,6 +63,8 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
 
       if (existingPrescription) {
         const { data, error } = await supabase.from('prescriptions').update({
+          chief_complaints: chiefComplaints,
+          diagnosis: diagnosis,
           drugs: drugs,
           notes: '' // Moved to individual drugs
         }).eq('id', existingPrescription.id).eq('doctor_id', user?.id).select('*, patients(*), doctors(*)').single();
@@ -71,6 +75,8 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
           appointment_id: appointment.id,
           patient_id: appointment.patient_id,
           doctor_id: user?.id,
+          chief_complaints: chiefComplaints,
+          diagnosis: diagnosis,
           drugs: drugs,
           notes: '' // Moved to individual drugs
         }).select('*, patients(*), doctors(*)').single();
@@ -117,6 +123,28 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
             <div className="text-right">
               <p className="text-sm text-gray-500">Date</p>
               <p className="font-bold text-gray-900">{appointment.date}</p>
+            </div>
+          </div>
+
+          {/* Chief Complaints and Diagnosis */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-1">Chief Complaints</label>
+              <textarea 
+                className="input-field min-h-[80px] py-2 text-sm resize-y" 
+                placeholder="Enter chief complaints..."
+                value={chiefComplaints}
+                onChange={(e) => setChiefComplaints(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-1">Diagnosis</label>
+              <textarea 
+                className="input-field min-h-[80px] py-2 text-sm resize-y" 
+                placeholder="Enter diagnosis..."
+                value={diagnosis}
+                onChange={(e) => setDiagnosis(e.target.value)}
+              />
             </div>
           </div>
 
