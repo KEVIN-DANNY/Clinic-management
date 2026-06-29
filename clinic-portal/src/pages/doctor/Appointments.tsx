@@ -403,10 +403,11 @@ export default function Appointments() {
                         <span className={`inline-flex w-fit px-2 py-0.5 rounded-full text-xs font-medium ${
                           apt.appointment_status === 'Completed' ? 'bg-green-100 text-green-700' :
                           apt.appointment_status === 'Scheduled' ? 'bg-blue-100 text-blue-700' :
+                          apt.appointment_status === 'Upcoming' && new Date(`${apt.date}T${apt.time}`) < new Date() ? 'bg-orange-100 text-orange-700' :
                           apt.appointment_status === 'Upcoming' ? 'bg-blue-100 text-blue-700' :
                           'bg-red-100 text-red-700'
                         }`}>
-                          {apt.appointment_status}
+                          {apt.appointment_status === 'Upcoming' && new Date(`${apt.date}T${apt.time}`) < new Date() ? 'Past Due' : apt.appointment_status}
                         </span>
                         <span className={`inline-flex w-fit px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                           apt.payment_status === 'Paid' 

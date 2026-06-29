@@ -137,7 +137,7 @@ export default function Appointments() {
       } else if (activeTab === 'upcoming') {
         query = query.gte('date', today).not('appointment_status', 'eq', 'Cancelled').not('appointment_status', 'eq', 'Completed');
       } else if (activeTab === 'past') {
-        query = query.or(`date.lt.${today},appointment_status.eq.Completed`);
+        query = query.or(`date.lt.${today},appointment_status.eq.Completed`).neq('appointment_status', 'Cancelled');
       } else if (activeTab === 'cancelled') {
         query = query.eq('appointment_status', 'Cancelled');
       }
@@ -446,7 +446,7 @@ export default function Appointments() {
                     <td className="px-6 py-4">
                       <div className="flex flex-col gap-1">
                         <span className={`inline-block px-2 py-1 rounded-full text-xs text-center font-medium ${app.appointment_status === 'Completed' ? 'bg-green-100 text-green-700' : app.appointment_status === 'Cancelled' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
-                          {app.appointment_status}
+                          {app.appointment_status === 'Upcoming' && new Date(`${app.date}T${app.time}`) < new Date() ? 'Past Due' : app.appointment_status}
                         </span>
                         <button 
                           onClick={() => handleTogglePayment(app.id, app.payment_status)}
