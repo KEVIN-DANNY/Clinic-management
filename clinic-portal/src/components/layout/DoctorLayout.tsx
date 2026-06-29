@@ -1,6 +1,5 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
-import { supabase } from '../../supabaseClient';
 import { 
   LayoutDashboard, 
   Calendar, 
