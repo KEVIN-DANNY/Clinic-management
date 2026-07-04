@@ -34,7 +34,7 @@ export default function PrescriptionModal({ prescription, onClose }: Prescriptio
   const { patients: patient, doctors: doctor, created_at, drugs, notes } = prescription;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6 print:p-0">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6 print:static print:p-0 print:block">
       {/* Backdrop (hidden when printing) */}
       <div 
         className="fixed inset-0 bg-black/50 backdrop-blur-sm print:hidden" 
@@ -42,7 +42,7 @@ export default function PrescriptionModal({ prescription, onClose }: Prescriptio
       ></div>
       
       {/* Modal Container */}
-      <div id="prescription-print-area" className="bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl relative z-10 print:shadow-none print:w-full print:max-w-none print:h-auto print:overflow-visible print:absolute print:inset-0">
+      <div id="prescription-print-area" className="bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl relative z-10 print:shadow-none print:w-full print:max-w-none print:h-auto print:overflow-visible print:static">
         
         {/* Controls (hidden when printing) */}
         <div className="sticky top-0 right-0 p-4 flex justify-end space-x-3 bg-white/90 backdrop-blur-md border-b border-gray-100 print:hidden z-20">
@@ -214,7 +214,7 @@ export default function PrescriptionModal({ prescription, onClose }: Prescriptio
       {/* Print Styles */}
       <style>{`
         @media print {
-          @page { margin: 0; size: A4; }
+          @page { margin: 10mm; size: A4; }
           body * {
             visibility: hidden;
           }
@@ -225,7 +225,16 @@ export default function PrescriptionModal({ prescription, onClose }: Prescriptio
             position: absolute;
             left: 0;
             top: 0;
+            margin: 0;
+            padding: 0;
             width: 100%;
+          }
+          /* Ensure parent elements don't constrain the absolute positioning */
+          .print\\:static {
+            position: absolute !important;
+            left: 0;
+            top: 0;
+            transform: none !important;
           }
           body { 
             -webkit-print-color-adjust: exact; 
