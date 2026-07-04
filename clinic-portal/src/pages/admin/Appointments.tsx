@@ -152,8 +152,14 @@ export default function Appointments() {
     }
   };
 
-  const handleMarkComplete = async (id: string) => {
-    const { error } = await supabase.from('appointments').update({ appointment_status: 'Completed' }).eq('id', id);
+  const handleMarkComplete = async (app: any) => {
+    // Prevent marking future appointments as completed
+    const appointmentDateTime = new Date(`${app.date}T${app.time || '00:00:00'}`);
+    if (appointmentDateTime > new Date()) {
+      alert('Cannot mark this appointment as completed — the scheduled date/time has not occurred yet.');
+      return;
+    }
+    const { error } = await supabase.from('appointments').update({ appointment_status: 'Completed' }).eq('id', app.id);
     if (!error) fetchAppointments();
   };
   
@@ -482,7 +488,16 @@ export default function Appointments() {
                           <Eye size={16} />
                         </button>
                         {app.appointment_status !== 'Completed' && app.appointment_status !== 'Cancelled' && (
-                          <button onClick={() => handleMarkComplete(app.id)} className="p-1.5 text-green-500 hover:text-white hover:bg-green-500 transition-colors bg-white rounded-md border border-green-200" title="Mark Complete">
+                          <button 
+                            onClick={() => handleMarkComplete(app)} 
+                            disabled={new Date(`${app.date}T${app.time || '00:00:00'}`) > new Date()}
+                            className={`p-1.5 transition-colors bg-white rounded-md border ${
+                              new Date(`${app.date}T${app.time || '00:00:00'}`) > new Date()
+                                ? 'text-gray-300 border-gray-100 cursor-not-allowed'
+                                : 'text-green-500 hover:text-white hover:bg-green-500 border-green-200'
+                            }`}
+                            title={new Date(`${app.date}T${app.time || '00:00:00'}`) > new Date() ? 'Cannot complete before scheduled time' : 'Mark Complete'}
+                          >
                             <Check size={16} />
                           </button>
                         )}

@@ -160,6 +160,13 @@ export default function Appointments() {
     if (isSubmittingRef.current) return;
     const apt = completionModalState.apt;
     if (!apt) return;
+
+    // Prevent marking future appointments as completed
+    const appointmentDateTime = new Date(`${apt.date}T${apt.time || '00:00:00'}`);
+    if (appointmentDateTime > new Date()) {
+      alert('Cannot mark this appointment as completed — the scheduled date/time has not occurred yet.');
+      return;
+    }
     
     if (showFollowUp && (!followUpDate || !followUpTime || !selectedSlotId)) {
       alert("Please select a date and time for the follow-up appointment.");
@@ -451,18 +458,30 @@ export default function Appointments() {
                           )
                         )}
                         
-                        {(activeTab === 'Today' || activeTab === 'Upcoming') && apt.appointment_status !== 'Completed' && (
+                        {(activeTab === 'Today' || activeTab === 'Upcoming') && apt.appointment_status !== 'Completed' && (() => {
+                          const aptTime = new Date(`${apt.date}T${apt.time || '00:00:00'}`);
+                          const isFuture = aptTime > new Date();
+                          return (
                           <button 
                             onClick={() => {
+                              if (isFuture) {
+                                alert('Cannot mark this appointment as completed — the scheduled date/time has not occurred yet.');
+                                return;
+                              }
                               setCompletionModalState({ isOpen: true, apt });
-                              setFollowUpType(apt.consultation_type); // Default to current type
+                              setFollowUpType(apt.consultation_type);
                             }}
-                            className="p-1.5 text-green-600 hover:bg-green-50 rounded transition-colors"
-                            title="Mark as Completed"
+                            disabled={isFuture}
+                            className={`p-1.5 rounded transition-colors ${
+                              isFuture
+                                ? 'text-gray-300 cursor-not-allowed'
+                                : 'text-green-600 hover:bg-green-50'
+                            }`}
+                            title={isFuture ? 'Cannot complete before scheduled time' : 'Mark as Completed'}
                           >
                             <CheckCircle2 size={18} />
                           </button>
-                        )}
+                        );})()}
                       </div>
                     </td>
                   </tr>
