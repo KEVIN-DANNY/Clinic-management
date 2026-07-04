@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Printer } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -27,14 +28,23 @@ interface PrescriptionModalProps {
 }
 
 export default function PrescriptionModal({ prescription, onClose }: PrescriptionModalProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    return () => setMounted(false);
+  }, []);
+
   const handlePrint = () => {
     window.print();
   };
 
   const { patients: patient, doctors: doctor, created_at, drugs, notes } = prescription;
 
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6 print:static print:p-0 print:block">
+  if (!mounted) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6 print-modal-container">
       {/* Backdrop (hidden when printing) */}
       <div 
         className="fixed inset-0 bg-black/50 backdrop-blur-sm print:hidden" 
@@ -42,7 +52,7 @@ export default function PrescriptionModal({ prescription, onClose }: Prescriptio
       ></div>
       
       {/* Modal Container */}
-      <div id="prescription-print-area" className="bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl relative z-10 print:shadow-none print:w-full print:max-w-none print:h-auto print:overflow-visible print:static">
+      <div id="prescription-print-area" className="bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl relative z-10">
         
         {/* Controls (hidden when printing) */}
         <div className="sticky top-0 right-0 p-4 flex justify-end space-x-3 bg-white/90 backdrop-blur-md border-b border-gray-100 print:hidden z-20">
@@ -215,35 +225,40 @@ export default function PrescriptionModal({ prescription, onClose }: Prescriptio
       <style>{`
         @media print {
           @page { margin: 10mm; size: A4; }
-          body * {
-            visibility: hidden;
-          }
-          #prescription-print-area, #prescription-print-area * {
-            visibility: visible;
-          }
-          #prescription-print-area {
-            position: absolute;
-            left: 0;
-            top: 0;
-            margin: 0;
-            padding: 0;
-            width: 100%;
-          }
-          /* Ensure parent elements don't constrain the absolute positioning */
-          .print\\:static {
-            position: absolute !important;
-            left: 0;
-            top: 0;
-            transform: none !important;
+          #root {
+            display: none !important;
           }
           body { 
             -webkit-print-color-adjust: exact; 
             print-color-adjust: exact; 
-            background: white;
+            background: white !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            height: auto !important;
+            overflow: visible !important;
+          }
+          .print-modal-container {
+            position: static !important;
+            display: block !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: white !important;
+          }
+          #prescription-print-area {
+            position: static !important;
+            width: 100% !important;
+            max-width: none !important;
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
           }
           .print\\:hidden { display: none !important; }
         }
       `}</style>
-    </div>
+    </div>,
+    document.body
   );
 }
