@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
 import { X, Plus, Trash2, Check } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
@@ -26,8 +26,41 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
   ]);
   const [chiefComplaints, setChiefComplaints] = useState(existingPrescription?.chief_complaints || '');
   const [diagnosis, setDiagnosis] = useState(existingPrescription?.diagnosis || '');
+  const [globalNotes, setGlobalNotes] = useState(existingPrescription?.notes || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [suggestedDrugs, setSuggestedDrugs] = useState<string[]>([]);
+
+  useEffect(() => {
+    const fetchPastDrugs = async () => {
+      if (!user?.id) return;
+      try {
+        const { data, error } = await supabase
+          .from('prescriptions')
+          .select('drugs')
+          .eq('doctor_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(200);
+
+        if (data && !error) {
+          const uniqueDrugs = new Set<string>();
+          data.forEach(p => {
+            if (Array.isArray(p.drugs)) {
+              p.drugs.forEach((d: any) => {
+                if (d.drug_name && d.drug_name.trim() !== '') {
+                  uniqueDrugs.add(d.drug_name.trim());
+                }
+              });
+            }
+          });
+          setSuggestedDrugs(Array.from(uniqueDrugs).sort());
+        }
+      } catch (err) {
+        console.error('Failed to fetch past drugs', err);
+      }
+    };
+    fetchPastDrugs();
+  }, [user?.id]);
 
   const handleAddDrug = () => {
     setDrugs([...drugs, { drug_name: '', dosage: '', frequency: '1-0-0', duration_days: 7, instruction: 'After Food', notes: '' }]);
@@ -66,7 +99,7 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
           chief_complaints: chiefComplaints,
           diagnosis: diagnosis,
           drugs: drugs,
-          notes: '' // Moved to individual drugs
+          notes: globalNotes
         }).eq('id', existingPrescription.id).eq('doctor_id', user?.id).select('*, patients(*), doctors(*)').single();
         resultData = data;
         resultError = error;
@@ -78,7 +111,7 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
           chief_complaints: chiefComplaints,
           diagnosis: diagnosis,
           drugs: drugs,
-          notes: '' // Moved to individual drugs
+          notes: globalNotes
         }).select('*, patients(*), doctors(*)').single();
         resultData = data;
         resultError = error;
@@ -161,7 +194,15 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
                 <div key={idx} className="grid grid-cols-12 gap-3 p-4 border border-gray-200 rounded-lg bg-gray-50/50">
                   <div className="col-span-12 sm:col-span-3">
                     <label className="block text-xs font-medium text-gray-500 mb-1">Drug Name *</label>
-                    <input type="text" className="input-field py-2 text-sm" placeholder="e.g. Cap WaniTyme" value={drug.drug_name} onChange={e => handleChange(idx, 'drug_name', e.target.value)} />
+                    <input 
+                      type="text" 
+                      className="input-field py-2 text-sm" 
+                      placeholder="e.g. Cap WaniTyme" 
+                      value={drug.drug_name} 
+                      onChange={e => handleChange(idx, 'drug_name', e.target.value)} 
+                      list="drug-suggestions"
+                      autoComplete="off"
+                    />
                   </div>
                   <div className="col-span-12 sm:col-span-2">
                     <label className="block text-xs font-medium text-gray-500 mb-1">Dosage *</label>
@@ -194,6 +235,23 @@ export default function PrescriptionBuilderModal({ appointment, existingPrescrip
                 </div>
               ))}
             </div>
+            
+            <datalist id="drug-suggestions">
+              {suggestedDrugs.map((d, i) => (
+                <option key={i} value={d} />
+              ))}
+            </datalist>
+          </div>
+
+          {/* General Notes */}
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-1">General Notes</label>
+            <textarea 
+              className="input-field min-h-[80px] py-2 text-sm resize-y" 
+              placeholder="Enter general instructions, diet, or follow-up notes for the entire prescription..."
+              value={globalNotes}
+              onChange={(e) => setGlobalNotes(e.target.value)}
+            />
           </div>
         </div>
 
