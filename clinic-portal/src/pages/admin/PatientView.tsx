@@ -84,23 +84,36 @@ export default function PatientView() {
         alert("Invalid phone number format.");
         return;
       }
+      if (editPatient.age !== undefined && editPatient.age !== null && (editPatient.age as any) !== '') {
+        const ageNum = Number(editPatient.age);
+        if (isNaN(ageNum) || ageNum < 0 || ageNum > 150) {
+          alert("Please enter a valid age between 0 and 150.");
+          return;
+        }
+      }
 
       const allowedPatientUpdates = {
         first_name: editPatient.first_name,
         last_name: editPatient.last_name,
-        date_of_birth: editPatient.date_of_birth,
-        blood_group: editPatient.blood_group,
-        aadhaar_number: editPatient.aadhaar_number,
+        gender: editPatient.gender || null,
+        age: editPatient.age !== undefined && editPatient.age !== null && (editPatient.age as any) !== '' ? Number(editPatient.age) : null,
+        date_of_birth: editPatient.date_of_birth || null,
+        blood_group: editPatient.blood_group || null,
+        aadhaar_number: editPatient.aadhaar_number || null,
         mobile_number: editPatient.mobile_number,
-        email: editPatient.email,
-        address: editPatient.address
+        email: editPatient.email || null,
+        nationality: editPatient.nationality || null,
+        address: editPatient.address || null
       };
       
       const { error } = await supabase.from('patients').update(allowedPatientUpdates).eq('id', id);
-      if (!error) {
-        setPatient({ ...patient, ...allowedPatientUpdates } as Patient);
-        setEditMode(false);
+      if (error) {
+        console.error('An error occurred during this operation');
+        alert("Failed to update patient: " + (error.message || 'Unknown error'));
+        return;
       }
+      setPatient({ ...patient, ...allowedPatientUpdates } as Patient);
+      setEditMode(false);
     } else if (activeTab === 'medical') {
       const allowedMedUpdates = {
         allergy: editMedHistory.allergy,
@@ -157,7 +170,7 @@ export default function PatientView() {
               </div>
               <div>
                 <span className="text-gray-500 block mb-1">Age</span>
-                <span className="font-medium">{patient.age || '-'}</span>
+                <span className="font-medium">{patient.age !== undefined && patient.age !== null ? `${patient.age} yrs` : '-'}</span>
               </div>
               <div>
                 <span className="text-gray-500 block mb-1">Blood Group</span>
@@ -205,7 +218,7 @@ export default function PatientView() {
               </button>
             ) : (
               <div className="flex space-x-2">
-                <button onClick={() => setEditMode(false)} className="btn-outline-danger flex items-center text-sm py-1.5">
+                <button onClick={() => { setEditPatient(patient || {}); setEditMedHistory(medicalHistory || {}); setEditMode(false); }} className="btn-outline-danger flex items-center text-sm py-1.5">
                   <X size={16} className="mr-1" /> Cancel
                 </button>
                 <button onClick={handleSaveInfo} className="btn-primary flex items-center text-sm py-1.5">
@@ -339,7 +352,7 @@ export default function PatientView() {
               <h3 className="text-lg font-medium text-gray-900 border-b pb-2 mb-4">Personal Information</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">First Name</label>
+                  <label className="block text-xs text-gray-500 mb-1">First Name *</label>
                   {editMode ? (
                     <input className="input-field py-1.5" value={editPatient.first_name || ''} onChange={e => setEditPatient({...editPatient, first_name: e.target.value})} />
                   ) : <p className="font-medium">{patient.first_name || '-'}</p>}
@@ -351,6 +364,41 @@ export default function PatientView() {
                   ) : <p className="font-medium">{patient.last_name || '-'}</p>}
                 </div>
                 <div>
+                  <label className="block text-xs text-gray-500 mb-1">Gender</label>
+                  {editMode ? (
+                    <select 
+                      className="input-field py-1.5 bg-white" 
+                      value={editPatient.gender || ''} 
+                      onChange={e => setEditPatient({...editPatient, gender: e.target.value})}
+                    >
+                      <option value="">Select Gender</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  ) : <p className="font-medium">{patient.gender || '-'}</p>}
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">Age</label>
+                  {editMode ? (
+                    <input 
+                      type="number" 
+                      min="0"
+                      max="150"
+                      placeholder="e.g. 28"
+                      className="input-field py-1.5" 
+                      value={editPatient.age !== undefined && editPatient.age !== null ? editPatient.age : ''} 
+                      onChange={e => {
+                        const val = e.target.value;
+                        setEditPatient({
+                          ...editPatient, 
+                          age: val === '' ? undefined : (isNaN(parseInt(val, 10)) ? undefined : parseInt(val, 10))
+                        });
+                      }} 
+                    />
+                  ) : <p className="font-medium">{patient.age !== undefined && patient.age !== null ? `${patient.age} yrs` : '-'}</p>}
+                </div>
+                <div>
                   <label className="block text-xs text-gray-500 mb-1">Date of Birth</label>
                   {editMode ? (
                     <input type="date" className="input-field py-1.5" value={editPatient.date_of_birth || ''} onChange={e => setEditPatient({...editPatient, date_of_birth: e.target.value})} />
@@ -359,7 +407,16 @@ export default function PatientView() {
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">Blood Group</label>
                   {editMode ? (
-                    <input className="input-field py-1.5" value={editPatient.blood_group || ''} onChange={e => setEditPatient({...editPatient, blood_group: e.target.value})} />
+                    <select 
+                      className="input-field py-1.5 bg-white" 
+                      value={editPatient.blood_group || ''} 
+                      onChange={e => setEditPatient({...editPatient, blood_group: e.target.value})}
+                    >
+                      <option value="">Select Blood Group</option>
+                      {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => (
+                        <option key={bg} value={bg}>{bg}</option>
+                      ))}
+                    </select>
                   ) : <p className="font-medium">{patient.blood_group || '-'}</p>}
                 </div>
                 <div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
-import { X, Calendar, Clock, FileText, Activity, MapPin } from 'lucide-react';
+import { X, Calendar, Clock, FileText, Activity, MapPin, Edit2, Check } from 'lucide-react';
 import { format, parse } from 'date-fns';
 import PrescriptionModal from './PrescriptionModal';
 import PrescriptionBuilderModal from './PrescriptionBuilderModal';
@@ -10,13 +10,25 @@ interface PatientDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
   doctorId: string;
+  onPatientUpdated?: (updatedPatient: any) => void;
 }
 
-export default function PatientDetailsModal({ patient, isOpen, onClose, doctorId }: PatientDetailsModalProps) {
+export default function PatientDetailsModal({ patient, isOpen, onClose, doctorId, onPatientUpdated }: PatientDetailsModalProps) {
   const [appointments, setAppointments] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [pdfState, setPdfState] = useState<{ isOpen: boolean, prescription: any | null }>({ isOpen: false, prescription: null });
   const [builderState, setBuilderState] = useState<{ isOpen: boolean, appointment: any | null, existingPrescription?: any }>({ isOpen: false, appointment: null });
+
+  const [currentPatient, setCurrentPatient] = useState<any>(patient);
+  const [isEditingPatient, setIsEditingPatient] = useState(false);
+  const [editFormData, setEditFormData] = useState<any>({ ...patient });
+  const [isSavingPatient, setIsSavingPatient] = useState(false);
+
+  useEffect(() => {
+    setCurrentPatient(patient);
+    setEditFormData({ ...patient });
+    setIsEditingPatient(false);
+  }, [patient]);
 
   useEffect(() => {
     if (isOpen && patient?.id && doctorId) {
@@ -64,6 +76,53 @@ export default function PatientDetailsModal({ patient, isOpen, onClose, doctorId
     fetchHistory();
   };
 
+  const handleSavePatient = async () => {
+    if (!editFormData.first_name?.trim()) {
+      alert("First name is required.");
+      return;
+    }
+    if (!editFormData.mobile_number?.trim()) {
+      alert("Mobile number is required.");
+      return;
+    }
+    if (editFormData.age !== undefined && editFormData.age !== null && (editFormData.age as any) !== '') {
+      const ageNum = Number(editFormData.age);
+      if (isNaN(ageNum) || ageNum < 0 || ageNum > 150) {
+        alert("Please enter a valid age between 0 and 150.");
+        return;
+      }
+    }
+
+    setIsSavingPatient(true);
+    try {
+      const updates = {
+        first_name: editFormData.first_name.trim(),
+        last_name: editFormData.last_name?.trim() || null,
+        gender: editFormData.gender || null,
+        age: editFormData.age !== undefined && editFormData.age !== null && (editFormData.age as any) !== '' ? Number(editFormData.age) : null,
+        blood_group: editFormData.blood_group || null,
+        mobile_number: editFormData.mobile_number.trim(),
+        email: editFormData.email?.trim() || null,
+        address: editFormData.address?.trim() || null,
+      };
+
+      const { error } = await supabase.from('patients').update(updates).eq('id', currentPatient.id);
+      if (error) throw error;
+
+      const updated = { ...currentPatient, ...updates };
+      setCurrentPatient(updated);
+      setIsEditingPatient(false);
+      if (onPatientUpdated) {
+        onPatientUpdated(updated);
+      }
+    } catch (err: any) {
+      console.error('An error occurred during this operation');
+      alert(err.message || 'Failed to update patient details.');
+    } finally {
+      setIsSavingPatient(false);
+    }
+  };
+
   return (
     <>
       <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-black/50 backdrop-blur-sm">
@@ -81,32 +140,155 @@ export default function PatientDetailsModal({ patient, isOpen, onClose, doctorId
             
             {/* Patient Personal Information */}
             <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-              <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-center">
-                <div className="w-20 h-20 rounded-full bg-blue-50 text-primary flex items-center justify-center font-bold text-3xl shrink-0 ring-4 ring-blue-100">
-                  {patient.first_name?.charAt(0)}{patient.last_name ? patient.last_name.charAt(0) : ''}
-                </div>
-                <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Full Name</p>
-                    <p className="font-bold text-gray-900 text-lg">{patient.first_name} {patient.last_name}</p>
-                    <p className="text-xs text-primary font-medium">{patient.clinic_patient_id}</p>
+              <div className="flex justify-between items-center pb-3 mb-4 border-b border-gray-100">
+                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Patient Information</span>
+                {!isEditingPatient ? (
+                  <button 
+                    onClick={() => { setEditFormData({ ...currentPatient }); setIsEditingPatient(true); }}
+                    className="text-xs text-primary hover:text-primary/80 font-medium flex items-center bg-blue-50 px-2.5 py-1 rounded-md transition-colors border border-blue-100"
+                  >
+                    <Edit2 size={13} className="mr-1" /> Edit Info
+                  </button>
+                ) : (
+                  <div className="flex space-x-2">
+                    <button 
+                      onClick={() => { setEditFormData({ ...currentPatient }); setIsEditingPatient(false); }}
+                      className="text-xs text-gray-500 hover:text-gray-700 px-2.5 py-1 rounded border border-gray-200"
+                      disabled={isSavingPatient}
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      onClick={handleSavePatient}
+                      className="text-xs bg-primary text-white px-3 py-1 rounded hover:bg-primary/90 font-medium flex items-center"
+                      disabled={isSavingPatient}
+                    >
+                      {isSavingPatient ? 'Saving...' : <><Check size={13} className="mr-1" /> Save</>}
+                    </button>
                   </div>
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Contact</p>
-                    <p className="font-medium text-gray-900">{patient.mobile_number}</p>
-                    <p className="text-sm text-gray-500 truncate" title={patient.email}>{patient.email}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Demographics</p>
-                    <p className="font-medium text-gray-900">{patient.gender || 'N/A'}, {patient.age ? `${patient.age} yrs` : 'N/A'}</p>
-                    <p className="text-sm text-gray-500">Blood: {patient.blood_group || 'N/A'}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Location</p>
-                    <p className="font-medium text-gray-900 truncate" title={patient.address}>{patient.address || 'N/A'}</p>
-                  </div>
-                </div>
+                )}
               </div>
+
+              {!isEditingPatient ? (
+                <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-center">
+                  <div className="w-20 h-20 rounded-full bg-blue-50 text-primary flex items-center justify-center font-bold text-3xl shrink-0 ring-4 ring-blue-100">
+                    {currentPatient.first_name?.charAt(0)}{currentPatient.last_name ? currentPatient.last_name.charAt(0) : ''}
+                  </div>
+                  <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                      <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Full Name</p>
+                      <p className="font-bold text-gray-900 text-lg">{currentPatient.first_name} {currentPatient.last_name || ''}</p>
+                      <p className="text-xs text-primary font-medium">{currentPatient.clinic_patient_id}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Contact</p>
+                      <p className="font-medium text-gray-900">{currentPatient.mobile_number}</p>
+                      <p className="text-sm text-gray-500 truncate" title={currentPatient.email}>{currentPatient.email || '-'}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Demographics</p>
+                      <p className="font-medium text-gray-900">{currentPatient.gender || 'N/A'}, {currentPatient.age !== undefined && currentPatient.age !== null ? `${currentPatient.age} yrs` : 'N/A'}</p>
+                      <p className="text-sm text-gray-500">Blood: {currentPatient.blood_group || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Location</p>
+                      <p className="font-medium text-gray-900 truncate" title={currentPatient.address}>{currentPatient.address || 'N/A'}</p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-1">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">First Name *</label>
+                    <input 
+                      type="text" 
+                      className="input-field py-1.5 text-sm" 
+                      value={editFormData.first_name || ''} 
+                      onChange={e => setEditFormData({ ...editFormData, first_name: e.target.value })} 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Last Name</label>
+                    <input 
+                      type="text" 
+                      className="input-field py-1.5 text-sm" 
+                      value={editFormData.last_name || ''} 
+                      onChange={e => setEditFormData({ ...editFormData, last_name: e.target.value })} 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Gender</label>
+                    <select 
+                      className="input-field py-1.5 text-sm bg-white" 
+                      value={editFormData.gender || ''} 
+                      onChange={e => setEditFormData({ ...editFormData, gender: e.target.value })}
+                    >
+                      <option value="">Select Gender</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Age</label>
+                    <input 
+                      type="number" 
+                      min="0"
+                      max="150"
+                      placeholder="e.g. 28"
+                      className="input-field py-1.5 text-sm" 
+                      value={editFormData.age !== undefined && editFormData.age !== null ? editFormData.age : ''} 
+                      onChange={e => {
+                        const val = e.target.value;
+                        setEditFormData({ 
+                          ...editFormData, 
+                          age: val === '' ? undefined : (isNaN(parseInt(val, 10)) ? undefined : parseInt(val, 10)) 
+                        });
+                      }} 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Blood Group</label>
+                    <select 
+                      className="input-field py-1.5 text-sm bg-white" 
+                      value={editFormData.blood_group || ''} 
+                      onChange={e => setEditFormData({ ...editFormData, blood_group: e.target.value })}
+                    >
+                      <option value="">Select Blood Group</option>
+                      {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => (
+                        <option key={bg} value={bg}>{bg}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Mobile Number *</label>
+                    <input 
+                      type="text" 
+                      className="input-field py-1.5 text-sm" 
+                      value={editFormData.mobile_number || ''} 
+                      onChange={e => setEditFormData({ ...editFormData, mobile_number: e.target.value })} 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Email</label>
+                    <input 
+                      type="email" 
+                      className="input-field py-1.5 text-sm" 
+                      value={editFormData.email || ''} 
+                      onChange={e => setEditFormData({ ...editFormData, email: e.target.value })} 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Address</label>
+                    <input 
+                      type="text" 
+                      className="input-field py-1.5 text-sm" 
+                      value={editFormData.address || ''} 
+                      onChange={e => setEditFormData({ ...editFormData, address: e.target.value })} 
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Appointment History */}

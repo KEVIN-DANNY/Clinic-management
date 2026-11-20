@@ -238,6 +238,10 @@ export default function MyPatients() {
           isOpen={!!selectedPatient}
           onClose={() => setSelectedPatient(null)}
           doctorId={user.id}
+          onPatientUpdated={(updated) => {
+            setSelectedPatient(updated);
+            fetchMyPatients();
+          }}
         />
       )}
     </div>
